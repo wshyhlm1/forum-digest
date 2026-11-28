@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Ad Punisher – Auto-reloads YouTube pages when an ad plays | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-11-28/">返回日报</a>
+      <div class="source-chip">Hacker News #7</div>
+      <h1>YouTube Ad Punisher – Auto-reloads YouTube pages when an ad plays</h1>
+      <p class="original-title">YouTube Ad Punisher – Auto-reloads YouTube pages when an ad plays</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 iantongeorge</span>
+        <span>热度 542</span>
+        <span>回复 680</span>
+        <span>2026/11/27 01:36</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50657530" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://github.com/antonpictures/youtube-punisher" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50657530.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>Auto-reloads YouTube pages when an ad plays — preserving your playback position. Punish the ads.</li><li>The Problem Ad density on YouTube is channel-dependent and changes over time — some channels front-load several ads, others run none. Traditional ad blockers can get detected by YouTube&#39;s anti-adblock system (&quot;Ad blockers are not allowed here&quot;), and the skip button takes a few seconds to appear. You sit there, hostage. The Solution Reload the page. That&#39;s it. Two reloads and the ad is gone. Every time. 🎯 YouTube Ad Punisher automates this: the moment an ad appears, it captures your exact playback timestamp, reloads the page, and YouTube auto-seeks back to where you were. No ads. No waiting. No skip button hunting. Tips</li></ul>
+      
+      <p class="reason">命中 1 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">noitpmeder</span>
+        
+        <span>2026/11/27 01:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Is this actually an issue? Using uBlock Origin on firefox I don't think I have seen a youtube-forced ad in YEARS. And then adding in the SponsorBlock extension gets me around anything embedded into the video itself.<p>SponsorBlock is actually awesome, and for those that like to see internet numbers go up, it tells you how much your own submissions have saved other users over the years (the 11 snippets I've added have helped others skip 20d of ads).</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50657695">Is this actually an issue? Using uBlock Origin on firefox I don't think I have seen a youtube-forced ad in YEARS. And then adding in the SponsorBlock extension gets me around anything embedded into the video itself.<p>SponsorBlock is actually awesome, and for those that like to see internet numbers go up, it tells you how much your own submissions have saved other users over the years (the 11 snippets I've added have helped others skip 20d of ads).</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50657695">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50657695" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">wilkystyle</span>
+        
+        <span>2026/11/27 03:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Jumping on this to add an additional warning: Just because an extension starts out safe does not mean it will always remain that way. This has been mentioned numerous times before on hacker news, but maintainers of any mildly to moderately popular browser extension are routinely offered tantalizingly high sums of money to either sell the extension to a less scrupulous third-party or to add data collection code for said third-party.<p>You are never 100% safe, but dramatically limiting the scope of what you trust is a great step in the right direction. I use two and only two browser extensions (uBlock Origin and Bitwarden) everywhere I go, and I have zero issues with ads on YouTube (or anywhere else, really).</p><p>Edit: I should also clarify that I am not speaking negative of this particular extension at all, nor the work that has gone into it.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50658921">Jumping on this to add an additional warning: Just because an extension starts out safe does not mean it will always remain that way. This has been mentioned numerous times before on hacker news, but maintainers of any mildly to moderately popular browser extension are routinely offered tantalizingly high sums of money to either sell the extension to a less scrupulous third-party or to add data collection code for said third-party.<p>You are never 100% safe, but dramatically limiting the scope of what you trust is a great step in the right direction. I use two and only two browser extensions (uBlock Origin and Bitwarden) everywhere I go, and I have zero issues with ads on YouTube (or anywhere else, really).</p><p>Edit: I should also clarify that I am not speaking negative of this particular extension at all, nor the work that has gone into it.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50658921">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50658921" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">Grimburger</span>
+        
+        <span>2026/11/27 05:44</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">On firefox as a trusted extension this is audited by mozilla from what I know<p>Also it's one of the most downloaded extensions on the planet, really think they are going to be trying that and not getting noticed instantly?</p><p>Raymond Hill has been an outspoken critic of all the attempts to stop adblocking but conceded with manifestv3 changes and made one that works with chrome now, think the guy has very much proven himself and would never trash his legacy like that.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50660149">On firefox as a trusted extension this is audited by mozilla from what I know<p>Also it's one of the most downloaded extensions on the planet, really think they are going to be trying that and not getting noticed instantly?</p><p>Raymond Hill has been an outspoken critic of all the attempts to stop adblocking but conceded with manifestv3 changes and made one that works with chrome now, think the guy has very much proven himself and would never trash his legacy like that.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50660149">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50660149" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dns_snek</span>
+        
+        <span>2026/11/27 06:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Those trusted/recommended/featured badges in extension stores don't offer a strong guarantee, they're not manually and thoroughly reviewing every update like you might assume.<p>&gt; After receiving Recommended status, safety standards are maintained through automated checks, monitoring, and periodic technical reviews.</p><p><a href="https://support.mozilla.org/en-US/kb/recommended-extensions-program" target="_blank" rel="noopener noreferrer">https://support.mozilla.org/en-US/kb/recommended-extensions-...</a></p><p>Speaking of which, browsers should really start implementing "minimum release age" mechanisms for extension updates.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50660602">Those trusted/recommended/featured badges in extension stores don't offer a strong guarantee, they're not manually and thoroughly reviewing every update like you might assume.<p>&gt; After receiving Recommended status, safety standards are maintained through automated checks, monitoring, and periodic technical reviews.</p><p><a href="https://support.mozilla.org/en-US/kb/recommended-extensions-program" target="_blank" rel="noopener noreferrer">https://support.mozilla.org/en-US/kb/recommended-extensions-...</a></p><p>Speaking of which, browsers should really start implementing "minimum release age" mechanisms for extension updates.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50660602">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50660602" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zahlman</span>
+        
+        <span>2026/11/27 21:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">How feasible are local audits, I wonder?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50666462">How feasible are local audits, I wonder?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50666462">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50666462" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">lp92</span>
+        
+        <span>2026/11/27 21:47</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You can probably point your favorite LLM/coding agent at it and ask it to review it for security issues or red flags.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50666890">You can probably point your favorite LLM/coding agent at it and ask it to review it for security issues or red flags.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50666890">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50666890" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">wilkystyle</span>
+        
+        <span>2026/11/27 05:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I think you may have misread my comment. I was saying that Raymond is one of two extension developers that I trust.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50660208">I think you may have misread my comment. I was saying that Raymond is one of two extension developers that I trust.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50660208">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50660208" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">curiousObject</span>
+        
+        <span>2026/11/27 11:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt;<i>Jumping on this to add an additional warning: Just because an extension starts out safe does not mean it will always remain that way.</i><p>That is why you shouldn’t “jump on” to a top comment for visibility, when it is mostly unrelated to what you wanted to say.</p><p>The result, which you can see, is much confusion because some readers assume you’re attacking Ublock, the subject of the comment you directly replied to. Obviously this is not what you meant.</p><p>You have a new idea, so post a new top-level comment instead.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50662286">&gt;<i>Jumping on this to add an additional warning: Just because an extension starts out safe does not mean it will always remain that way.</i><p>That is why you shouldn’t “jump on” to a top comment for visibility, when it is mostly unrelated to what you wanted to say.</p><p>The result, which you can see, is much confusion because some readers assume you’re attacking Ublock, the subject of the comment you directly replied to. Obviously this is not what you meant.</p><p>You have a new idea, so post a new top-level comment instead.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50662286">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50662286" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">rpdillon</span>
+        
+        <span>2026/11/27 21:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Your comment opened with a general warning that extensions that are safe today are not guaranteed to remain safe. It's hard to read that and then conclude that the author thought that uBlock Origin was safe.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50666628">Your comment opened with a general warning that extensions that are safe today are not guaranteed to remain safe. It's hard to read that and then conclude that the author thought that uBlock Origin was safe.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50666628">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50666628" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">asalahli</span>
+        
+        <span>2026/11/28 05:02</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt;&gt; I use two and only two browser extensions (uBlock Origin and Bitwarden)<p>&gt; It's hard to read that and then conclude that the author thought that uBlock</p><p>Idk, I think it wasn't that hard. I read the original comment and thought it was clear the commenter was referring to SponsorBlock</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50671609">&gt;&gt; I use two and only two browser extensions (uBlock Origin and Bitwarden)<p>&gt; It's hard to read that and then conclude that the author thought that uBlock</p><p>Idk, I think it wasn't that hard. I read the original comment and thought it was clear the commenter was referring to SponsorBlock</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50671609">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50671609" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">rpdillon</span>
+        
+        <span>2026/11/28 06:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If he'd mentioned Raymond Hill, and some justification for why the exception was made, I'd agree with you.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50672175">If he'd mentioned Raymond Hill, and some justification for why the exception was made, I'd agree with you.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50672175">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50672175" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">faust201</span>
+        
+        <span>2026/11/27 15:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You specifically did throw negativitiy and later retracting that...</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50663759">You specifically did throw negativitiy and later retracting that...</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50663759">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50663759" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">miki123211</span>
+        
+        <span>2026/11/27 18:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">An under-appreciated way in which things like that can happen, even if the author is well-meaning, is divorces and inheritance.<p>A browser extension (or an indie iOS app, or a Mastodon instance, or a Matrix server, or whatever else you might be working on in your spare time) is a valuable asset. You can, after all, sell it to an unscrupulous third-party for $$$.</p><p>Sometimes, well-meaning people end up under a bus, or have a lapse in judgment when it comes to their marital choices, causing their assets to rapidly change ownership.</p><p>If you rely on something being safe to use purely because of somebody's goodwill, consider whether you also trust their current partner, all possible future partners, and all descendants / siblings to the same degree. And even if you do, consider the fact that (in some jurisdictions), a court can literally force them to sell some of their assets when there is no good way to fairly split them up, so that they can at least fairly split up the proceeds of the sale.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50665284">An under-appreciated way in which things like that can happen, even if the author is well-meaning, is divorces and inheritance.<p>A browser extension (or an indie iOS app, or a Mastodon instance, or a Matrix server, or whatever else you might be working on in your spare time) is a valuable asset. You can, after all, sell it to an unscrupulous third-party for $$$.</p><p>Sometimes, well-meaning people end up under a bus, or have a lapse in judgment when it comes to their marital choices, causing their assets to rapidly change ownership.</p><p>If you rely on something being safe to use purely because of somebody's goodwill, consider whether you also trust their current partner, all possible future partners, and all descendants / siblings to the same degree. And even if you do, consider the fact that (in some jurisdictions), a court can literally force them to sell some of their assets when there is no good way to fairly split them up, so that they can at least fairly split up the proceeds of the sale.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50665284">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50665284" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">rpigab</span>
+        
+        <span>2026/11/27 22:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Like sharedrop.io, the static html file that uses WebRTC on browsers to share files P2P, typically two devices on the same router, a phone and a desktop PC for instance.<p>Now it's ShareDrop (by Limewire), you expect it to work the same as before, static html service with your files never leaving towards WAN, but no, into Limewire cloud it goes...</p><p>The code source is still available, but the website serves a different purpose.</p><p>Now the right alternative seems to be <a href="https://web.localsend.org/" target="_blank" rel="noopener noreferrer">https://web.localsend.org/</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50667582">Like sharedrop.io, the static html file that uses WebRTC on browsers to share files P2P, typically two devices on the same router, a phone and a desktop PC for instance.<p>Now it's ShareDrop (by Limewire), you expect it to work the same as before, static html service with your files never leaving towards WAN, but no, into Limewire cloud it goes...</p><p>The code source is still available, but the website serves a different purpose.</p><p>Now the right alternative seems to be <a href="https://web.localsend.org/" target="_blank" rel="noopener noreferrer">https://web.localsend.org/</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50667582">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50667582" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">bryanhogan</span>
+        
+        <span>2026/11/27 22:58</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">What about PairDrop?<p><a href="https://pairdrop.net/" target="_blank" rel="noopener noreferrer">https://pairdrop.net/</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50667691">What about PairDrop?<p><a href="https://pairdrop.net/" target="_blank" rel="noopener noreferrer">https://pairdrop.net/</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50667691">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50667691" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">fc8b</span>
+        
+        <span>2026/11/27 22:56</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Excellent point. Do we know anything about ray hill’s love life?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50667674">Excellent point. Do we know anything about ray hill’s love life?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50667674">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50667674" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">rpdillon</span>
+        
+        <span>2026/11/27 21:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">What am I supposed to do after reading this comment?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50666637">What am I supposed to do after reading this comment?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50666637">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50666637" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">berdario</span>
+        
+        <span>2026/11/27 22:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">My take: keep indie (not backed by a non-profit/foundation) software that you use daily to a minimum. Prefer software owned by a foundation.<p>On a larger scale, I think this is just another example of private property being a bad idea. Just like a wealth tax won't solve all of society problems, while you allow individuals (billionaires) to have assets worth some states GDPs... And allow them having those assets spread across multiple jurisdictions</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50667490">My take: keep indie (not backed by a non-profit/foundation) software that you use daily to a minimum. Prefer software owned by a foundation.<p>On a larger scale, I think this is just another example of private property being a bad idea. Just like a wealth tax won't solve all of society problems, while you allow individuals (billionaires) to have assets worth some states GDPs... And allow them having those assets spread across multiple jurisdictions</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50667490">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50667490" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">saagarjha</span>
+        
+        <span>2026/11/27 22:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Consider not dying or marrying people</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50667400">Consider not dying or marrying people</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50667400">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50667400" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">avazhi</span>
+        
+        <span>2026/11/27 10:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; On firefox as a trusted extension this is audited by mozilla from what I know<p>These are the same brainless assholes that are about to remove the option to turn off Nova in about:config, so I would trust them very little for either their competence or charity.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50662213">&gt; On firefox as a trusted extension this is audited by mozilla from what I know<p>These are the same brainless assholes that are about to remove the option to turn off Nova in about:config, so I would trust them very little for either their competence or charity.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50662213">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50662213" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

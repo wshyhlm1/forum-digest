@@ -1,0 +1,73 @@
+{
+  "id": 1260638,
+  "storyKey": "v2ex-1260638",
+  "source": "v2ex",
+  "sourceLabel": "V2EX",
+  "rank": 19,
+  "sourceRank": 9,
+  "type": "story",
+  "title": "Antigravity 的 Orchestrator 好用吗",
+  "titleZh": "Antigravity 的 Orchestrator 好用吗",
+  "url": "https://www.v2ex.com/t/1260638",
+  "domain": "v2ex.com",
+  "hnUrl": "https://www.v2ex.com/t/1260638",
+  "discussionUrl": "https://www.v2ex.com/t/1260638",
+  "author": "bjzhou1990",
+  "score": 2,
+  "publishedAt": "2026-11-28T14:53:41.000Z",
+  "commentsCount": 2,
+  "category": "AI",
+  "relevanceScore": 36,
+  "relevanceReason": "命中 2 个 AI/科技关键词。",
+  "hotScore": 3.63,
+  "textRawHtml": "<p>问了下 Neon, 给的答复</p>\n<p><strong>直接结论：是的，自动切换模型确实会丢失 KV 缓存，且在“大上下文短执行”或“频繁来回切换”的场景下，消耗确实会反超单用 Gemini 4 Neon；但在“一次规划 + 长链条执行”的任务中，组合模式依然更省、更快。</strong></p>\n\n一、为什么切换模型会丢失缓存，甚至导致消耗反升？\n<ol>\n<li><strong>KV 缓存与底层模型强绑定</strong><br />\nPrompt Caching（前缀缓存）依赖具体模型的权重和中间计算状态。Gemini 4 Neon 与 Gemini 4 Hydrogen 是两个不同模型，<strong>无法直接共享彼此的 KV 缓存</strong>。</li>\n<li><strong>95% 的缓存折扣放大了“冷启动惩罚”</strong><br />\n参考 Gemini 4 标准定价（配额消耗权重与定价结构高度相关）：</li>\n</ol>\n\n\n\n模型\n标准输入 (未缓存)\n缓存读取 (95% 折扣)\n输出 / 思考 (Thinking)\n\n\n\n\n<strong>Gemini 4 Neon</strong>\n$3.00 / 1M\n$0.15 / 1M\n$15.00 / 1M\n\n\n<strong>Gemini 4 Hydrogen</strong>\n$1.50 / 1M\n$0.075 / 1M\n$7.50 / 1M\n\n<p>从比例上看：</p>\n<ul>\n<li><strong>Hydrogen 1 次未缓存冷启动输入（$1.50/1M） = Neon 10 次缓存命中读取（$0.15/1M）</strong>。</li>\n<li>如果 Hydrogen 执行遇阻，控制权再交回 Neon，Neon 面对新增/变更后的上下文也要按 <strong>$3.00/1M</strong> 重新计算（如果上下文结构变动或过期，甚至全量冷启动）。</li>\n<li>因此，如果在几十万 token 的长对话里频繁发生 <code>Neon → Hydrogen → Neon → Hydrogen</code> 的“乒乓切换”，原本能走 5% 费率的缓存读会变成全价输入，导致未缓存输入 token 和额度消耗明显高于单模型。这也是社区反馈 Orchestrator 在某些会话中“烧额度比单模型更快”的根本原因。</li>\n</ul>\n\n二、和单独使用 Gemini 4 Neon 比，账怎么算？\n<p>本质上是 <strong>“切换带来的冷启动输入惩罚”</strong> vs <strong>“执行阶段输出/思考半价 + 后续缓存读半价”</strong> 之间的权衡。</p>\n<p>由于<strong>输出/思考 token 的单价极高（是缓存读的 100 倍、未缓存输入的 5 倍）</strong>，我们可以粗略算一下盈亏平衡点：</p>\n<ul>\n<li>\n假设切换时上下文长度为 <strong>100K tokens</strong>：<ul>\n<li>从 Neon 切给 Hydrogen 触发一次冷启动输入，比单用 Neon 继续命中缓存大约多花 <strong>$0.135</strong>（<code>0.1M × ($1.50 - $0.15)</code>）。</li>\n<li>而 Hydrogen 每生成 <strong>1M 输出+思考 token</strong>，比 Neon 便宜 <strong>$7.50</strong>（$15.00 → $7.50）。</li>\n<li><strong>盈亏平衡点</strong>：只要 Hydrogen 接手后<strong>稳定连续执行并产出约 18K 以上的输出+思考 token</strong>（相当于多轮改文件、写代码、跑测试），且不再频繁退回 Neon，省下来的输出成本加上 Hydrogen 自己后续建立的缓存读（$0.075/1M），就会<strong>超过切换损失，开始净省额度</strong>，同时速度还能快约 1.5 倍。</li>\n</ul>\n</li>\n</ul>\n<p><em>(注：官方宣传 Orchestrator 平均可节省约 24% 配额、提速约 19%，该收益在“高价 flagship 模型如 Carbon + Hydrogen”且长链条执行时最显著；换成 Neon + Hydrogen 时，因为两者价差正好是 2 倍，缓冲空间更小，对切换次数和上下文长度更敏感。)</em></p>\n\n三、不同场景下怎么选？\n\n\n\n场景类型\n更推荐\n原因\n\n\n\n\n<strong>新功能开发 / 多文件重构 / 大量写代码与跑测试</strong>\n<strong>Orchestrator (Neon + Hydrogen)</strong>\n切换次数少（通常 1 次规划 → 连续多轮执行），大量输出/思考 token 直接半价，综合更省且更快。\n\n\n<strong>已有大上下文（100K+）的“热会话”里做小改动或短追问</strong>\n<strong>单用 Gemini 4 Neon</strong>\n单用 Neon 全程 95% 缓存命中；切换一次的冷启动“过路费”根本赚不回来。\n\n\n<strong>高难度/高不确定性的疑难 Debug</strong>\n<strong>单用 Gemini 4 Neon</strong>\nHydrogen 容易踩坑反复退回 Neon 重规划，形成“乒乓切换”导致缓存反复失效，反而更费额度。\n\n\n<strong>一两轮就能结束的简单任务</strong>\n<strong>单用单模型（Neon 或直接 Hydrogen）</strong>\n没必要引入规划与切换的额外上下文开销。\n\n\n四、实操省额建议\n<ol>\n<li><strong>避免大上下文热会话硬切</strong>：当同一个对话已经很长、只是继续做局部调整时，手动锁定单个模型保持缓存常热，通常比开 Orchestrator 更划算。</li>\n<li><strong>先压缩再推进大阶段</strong>：在长对话准备进入新一轮规划/执行前，可以使用 <code>/compact</code> 命令先压缩历史上下文，显著降低切换时的冷启动输入体量。</li>\n<li><strong>善用只读探索与拆分</strong>：把大范围代码库摸底拆出去（减少无关文件内容永久留在主会话前缀里），也能大幅减轻跨模型切换的缓存重算成本。</li>\n</ol>\n",
+  "textZhHtml": "<p>问了下 Neon, 给的答复</p>\n<p><strong>直接结论：是的，自动切换模型确实会丢失 KV 缓存，且在“大上下文短执行”或“频繁来回切换”的场景下，消耗确实会反超单用 Gemini 4 Neon；但在“一次规划 + 长链条执行”的任务中，组合模式依然更省、更快。</strong></p>\n\n一、为什么切换模型会丢失缓存，甚至导致消耗反升？\n<ol>\n<li><strong>KV 缓存与底层模型强绑定</strong><br>\nPrompt Caching（前缀缓存）依赖具体模型的权重和中间计算状态。Gemini 4 Neon 与 Gemini 4 Hydrogen 是两个不同模型，<strong>无法直接共享彼此的 KV 缓存</strong>。</li>\n<li><strong>95% 的缓存折扣放大了“冷启动惩罚”</strong><br>\n参考 Gemini 4 标准定价（配额消耗权重与定价结构高度相关）：</li>\n</ol>\n\n\n\n模型\n标准输入 (未缓存)\n缓存读取 (95% 折扣)\n输出 / 思考 (Thinking)\n\n\n\n\n<strong>Gemini 4 Neon</strong>\n$3.00 / 1M\n$0.15 / 1M\n$15.00 / 1M\n\n\n<strong>Gemini 4 Hydrogen</strong>\n$1.50 / 1M\n$0.075 / 1M\n$7.50 / 1M\n\n<p>从比例上看：</p>\n<ul>\n<li><strong>Hydrogen 1 次未缓存冷启动输入（$1.50/1M） = Neon 10 次缓存命中读取（$0.15/1M）</strong>。</li>\n<li>如果 Hydrogen 执行遇阻，控制权再交回 Neon，Neon 面对新增/变更后的上下文也要按 <strong>$3.00/1M</strong> 重新计算（如果上下文结构变动或过期，甚至全量冷启动）。</li>\n<li>因此，如果在几十万 token 的长对话里频繁发生 <code>Neon → Hydrogen → Neon → Hydrogen</code> 的“乒乓切换”，原本能走 5% 费率的缓存读会变成全价输入，导致未缓存输入 token 和额度消耗明显高于单模型。这也是社区反馈 Orchestrator 在某些会话中“烧额度比单模型更快”的根本原因。</li>\n</ul>\n\n二、和单独使用 Gemini 4 Neon 比，账怎么算？\n<p>本质上是 <strong>“切换带来的冷启动输入惩罚”</strong> vs <strong>“执行阶段输出/思考半价 + 后续缓存读半价”</strong> 之间的权衡。</p>\n<p>由于<strong>输出/思考 token 的单价极高（是缓存读的 100 倍、未缓存输入的 5 倍）</strong>，我们可以粗略算一下盈亏平衡点：</p>\n<ul>\n<li>\n假设切换时上下文长度为 <strong>100K tokens</strong>：<ul>\n<li>从 Neon 切给 Hydrogen 触发一次冷启动输入，比单用 Neon 继续命中缓存大约多花 <strong>$0.135</strong>（<code>0.1M × ($1.50 - $0.15)</code>）。</li>\n<li>而 Hydrogen 每生成 <strong>1M 输出+思考 token</strong>，比 Neon 便宜 <strong>$7.50</strong>（$15.00 → $7.50）。</li>\n<li><strong>盈亏平衡点</strong>：只要 Hydrogen 接手后<strong>稳定连续执行并产出约 18K 以上的输出+思考 token</strong>（相当于多轮改文件、写代码、跑测试），且不再频繁退回 Neon，省下来的输出成本加上 Hydrogen 自己后续建立的缓存读（$0.075/1M），就会<strong>超过切换损失，开始净省额度</strong>，同时速度还能快约 1.5 倍。</li>\n</ul>\n</li>\n</ul>\n<p><em>(注：官方宣传 Orchestrator 平均可节省约 24% 配额、提速约 19%，该收益在“高价 flagship 模型如 Carbon + Hydrogen”且长链条执行时最显著；换成 Neon + Hydrogen 时，因为两者价差正好是 2 倍，缓冲空间更小，对切换次数和上下文长度更敏感。)</em></p>\n\n三、不同场景下怎么选？\n\n\n\n场景类型\n更推荐\n原因\n\n\n\n\n<strong>新功能开发 / 多文件重构 / 大量写代码与跑测试</strong>\n<strong>Orchestrator (Neon + Hydrogen)</strong>\n切换次数少（通常 1 次规划 → 连续多轮执行），大量输出/思考 token 直接半价，综合更省且更快。\n\n\n<strong>已有大上下文（100K+）的“热会话”里做小改动或短追问</strong>\n<strong>单用 Gemini 4 Neon</strong>\n单用 Neon 全程 95% 缓存命中；切换一次的冷启动“过路费”根本赚不回来。\n\n\n<strong>高难度/高不确定性的疑难 Debug</strong>\n<strong>单用 Gemini 4 Neon</strong>\nHydrogen 容易踩坑反复退回 Neon 重规划，形成“乒乓切换”导致缓存反复失效，反而更费额度。\n\n\n<strong>一两轮就能结束的简单任务</strong>\n<strong>单用单模型（Neon 或直接 Hydrogen）</strong>\n没必要引入规划与切换的额外上下文开销。\n\n\n四、实操省额建议\n<ol>\n<li><strong>避免大上下文热会话硬切</strong>：当同一个对话已经很长、只是继续做局部调整时，手动锁定单个模型保持缓存常热，通常比开 Orchestrator 更划算。</li>\n<li><strong>先压缩再推进大阶段</strong>：在长对话准备进入新一轮规划/执行前，可以使用 <code>/compact</code> 命令先压缩历史上下文，显著降低切换时的冷启动输入体量。</li>\n<li><strong>善用只读探索与拆分</strong>：把大范围代码库摸底拆出去（减少无关文件内容永久留在主会话前缀里），也能大幅减轻跨模型切换的缓存重算成本。</li>\n</ol>\n",
+  "summaryRaw": [
+    "问了下 Neon, 给的答复",
+    "直接结论：是的，自动切换模型确实会丢失 KV 缓存，且在“大上下文短执行”或“频繁来回切换”的场景下，消耗确实会反超单用 Gemini 4 Neon；但在“一次规划 + 长链条执行”的任务中，组合模式依然更省、更快。",
+    "KV 缓存与底层模型强绑定 Prompt Caching（前缀缓存）依赖具体模型的权重和中间计算状态。Gemini 4 Neon 与 Gemini 4 Hydrogen 是两个不同模型，无法直接共享彼此的 KV 缓存。",
+    "95% 的缓存折扣放大了“冷启动惩罚” 参考 Gemini 4 标准定价（配额消耗权重与定价结构高度相关）：",
+    "Hydrogen 1 次未缓存冷启动输入（$1.50/1M） = Neon 10 次缓存命中读取（$0.15/1M）。"
+  ],
+  "summaryZh": [
+    "问了下 Neon, 给的答复",
+    "直接结论：是的，自动切换模型确实会丢失 KV 缓存，且在“大上下文短执行”或“频繁来回切换”的场景下，消耗确实会反超单用 Gemini 4 Neon；但在“一次规划 + 长链条执行”的任务中，组合模式依然更省、更快。"
+  ],
+  "highlightsZh": [],
+  "translationStatus": "translated",
+  "contentHash": "29cb1951271d4fc81ae0091b6d10e13e4634b1d54ffcdba6062298a9795bfe58",
+  "comments": [
+    {
+      "id": 18336895,
+      "commentKey": "v2ex-18336895",
+      "parentId": 1260638,
+      "author": "superjojo",
+      "publishedAt": "2026-11-28T15:01:07.000Z",
+      "level": 1,
+      "hnUrl": "https://www.v2ex.com/t/1260638#reply18336895",
+      "sourceUrl": "https://www.v2ex.com/t/1260638#reply18336895",
+      "floor": 1,
+      "textRawHtml": "<p>能不要直接用 ai 的回复吗？啰啰嗦嗦一大堆没重点。</p>\n",
+      "textZhHtml": "<p>能不要直接用 ai 的回复吗？啰啰嗦嗦一大堆没重点。</p>",
+      "translationStatus": "translated",
+      "contentHash": "84551184fe4f94c15d74100f6105ce3f30e30e62825de2a288f5ec46cc39265a",
+      "children": []
+    },
+    {
+      "id": 18336913,
+      "commentKey": "v2ex-18336913",
+      "parentId": 1260638,
+      "author": "Shing",
+      "publishedAt": "2026-11-28T15:11:33.000Z",
+      "level": 1,
+      "hnUrl": "https://www.v2ex.com/t/1260638#reply18336913",
+      "sourceUrl": "https://www.v2ex.com/t/1260638#reply18336913",
+      "floor": 2,
+      "textRawHtml": "<p><a href=\"https://www.v2ex.com/about\" target=\"_blank\" rel=\"noopener noreferrer\">https://www.v2ex.com/about</a><br />\n“请不要把 AI 生成的内容发送到这里”</p>\n",
+      "textZhHtml": "<p><a href=\"https://www.v2ex.com/about\" target=\"_blank\" rel=\"noopener noreferrer\">https://www.v2ex.com/about</a><br>\n“请不要把 AI 生成的内容发送到这里”</p>",
+      "translationStatus": "translated",
+      "contentHash": "1cbb58eadded288b4b1e84381190889ab584be4ecbb7c0f3aa30d1aeaa61e553",
+      "children": []
+    }
+  ]
+}
