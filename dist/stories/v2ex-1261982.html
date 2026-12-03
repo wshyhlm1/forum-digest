@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python http.server 替代品：HFS mini 化繁为简的简易服务器 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-03/">返回日报</a>
+      <div class="source-chip">V2EX #2</div>
+      <h1>Python http.server 替代品：HFS mini 化繁为简的简易服务器</h1>
+      <p class="original-title">Python http.server 替代品：HFS mini 化繁为简的简易服务器</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 v2mo</span>
+        <span>热度 14</span>
+        <span>回复 14</span>
+        <span>2026/12/03 19:18</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1261982" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1261982.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>平时临时启动一个静态服务或局域网传文件，用 python -m http.server 每次都要打开终端、切目录、敲命令、复制地址到浏览器……太繁琐了。</li><li>这个开源的轻量级 HTTP 文件服务器</li></ul>
+      
+      <p class="reason">命中 6 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>平时临时启动一个静态服务或局域网传文件，用 <code>python -m http.server</code> 每次都要打开终端、切目录、敲命令、复制地址到浏览器……太繁琐了。</p>
+<p>这个开源的轻量级 HTTP 文件服务器</p>
+<p><a href="https://github.com/ok365/hfs-mini" target="_blank" rel="noopener noreferrer"><strong>HFS Mini</strong></a>，定位就是把这件事化繁为简，<strong>绿色单文件、开箱即用</strong>：</p>
+<p></p>
+核心特点
+<ol>
+<li>
+<p><strong>Go 语言单文件 + 资源内嵌，零依赖跨平台, 9MB,没有 Electron</strong></p>
+<ul>
+<li>前端资源直接打包进二进制文件，无 Node.js / Python 运行时依赖，100% 离线可用。</li>
+<li>Windows 下 exe 下载双击即用，自动驻留系统托盘并打开管理面板；同时提供 <strong>Windows (x64/x86/ARM64)、macOS (Apple Silicon/Intel)、Linux (x64/ARM64)</strong> 版本。</li>
+</ul>
+</li>
+<li>
+<p><strong>多目录灵活挂载，GUI / CLI 双模式</strong></p>
+<ul>
+<li>支持原生文件夹选择器或直接粘贴路径，可把多个本地目录挂载到同一个端口（如 <code>/dist/</code>、<code>/docs/</code>），也可以指定独立端口，遇到端口占用会自动 <code>+1</code> 避让。</li>
+<li>
+习惯命令行的同学也可以直接用 CLI 一把梭：<pre><code>hfs-mini -p 8080 -s --lan /path/to/dist /path/to/docs::8081
+</code></pre>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>局域网双向传输 &amp; 流式 ZIP 打包</strong></p>
+<ul>
+<li><strong>双向传输</strong>：支持局域网上传与下载，内置前端二维码生成（支持切换本机局域网 IP），手机扫码就能传文件。</li>
+<li><strong>流式 ZIP 下载</strong>：多选文件或文件夹直接边压缩边下载，不写临时文件、不占额外磁盘。</li>
+<li><strong>大文件与媒体友好</strong>：支持 HTTP <code>Range</code>（<code>206 Partial Content</code>）断点续传和视频进度条拖拽；内置图片灯箱预览、大目录纯前端平滑分页与实时关键词过滤。</li>
+</ul>
+</li>
+<li>
+<p><strong>为全栈、前端调试准备的细节</strong></p>
+<ul>
+<li><strong>跨域与自定义配置</strong>：默认开启 CORS，支持自定义 HTTP Response Header 与自定义 MIME 规则。</li>
+<li><strong>缓存与压缩</strong>：内置 <code>no-store</code> / <code>304 协商缓存</code> / <code>强缓存</code> 三种模式，以及 Nginx 风格的 <code>gzip</code> 压缩白名单（基于 <code>sync.Pool</code> 复用内存）。</li>
+<li><strong>内置 HTTPS（HTTP/HTTPS 双模）</strong>：支持一键生成覆盖本机及所有局域网 IP 的自签名证书（也支持自定义证书或 Let's Encrypt ACME），方便在局域网 IP 下调试 <strong>WebRTC、Service Worker / PWA</strong> 以及开启 <code>COOP/COEP</code> 解锁 <code>SharedArrayBuffer</code>。</li>
+</ul>
+</li>
+</ol>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>平时临时启动一个静态服务或局域网传文件，用 <code>python -m http.server</code> 每次都要打开终端、切目录、敲命令、复制地址到浏览器……太繁琐了。</p>
+<p>这个开源的轻量级 HTTP 文件服务器</p>
+<p><a href="https://github.com/ok365/hfs-mini" target="_blank" rel="noopener noreferrer"><strong>HFS Mini</strong></a>，定位就是把这件事化繁为简，<strong>绿色单文件、开箱即用</strong>：</p>
+<p></p>
+核心特点
+<ol>
+<li>
+<p><strong>Go 语言单文件 + 资源内嵌，零依赖跨平台, 9MB,没有 Electron</strong></p>
+<ul>
+<li>前端资源直接打包进二进制文件，无 Node.js / Python 运行时依赖，100% 离线可用。</li>
+<li>Windows 下 exe 下载双击即用，自动驻留系统托盘并打开管理面板；同时提供 <strong>Windows (x64/x86/ARM64)、macOS (Apple Silicon/Intel)、Linux (x64/ARM64)</strong> 版本。</li>
+</ul>
+</li>
+<li>
+<p><strong>多目录灵活挂载，GUI / CLI 双模式</strong></p>
+<ul>
+<li>支持原生文件夹选择器或直接粘贴路径，可把多个本地目录挂载到同一个端口（如 <code>/dist/</code>、<code>/docs/</code>），也可以指定独立端口，遇到端口占用会自动 <code>+1</code> 避让。</li>
+<li>
+习惯命令行的同学也可以直接用 CLI 一把梭：<pre><code>hfs-mini -p 8080 -s --lan /path/to/dist /path/to/docs::8081
+</code></pre>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>局域网双向传输 &amp; 流式 ZIP 打包</strong></p>
+<ul>
+<li><strong>双向传输</strong>：支持局域网上传与下载，内置前端二维码生成（支持切换本机局域网 IP），手机扫码就能传文件。</li>
+<li><strong>流式 ZIP 下载</strong>：多选文件或文件夹直接边压缩边下载，不写临时文件、不占额外磁盘。</li>
+<li><strong>大文件与媒体友好</strong>：支持 HTTP <code>Range</code>（<code>206 Partial Content</code>）断点续传和视频进度条拖拽；内置图片灯箱预览、大目录纯前端平滑分页与实时关键词过滤。</li>
+</ul>
+</li>
+<li>
+<p><strong>为全栈、前端调试准备的细节</strong></p>
+<ul>
+<li><strong>跨域与自定义配置</strong>：默认开启 CORS，支持自定义 HTTP Response Header 与自定义 MIME 规则。</li>
+<li><strong>缓存与压缩</strong>：内置 <code>no-store</code> / <code>304 协商缓存</code> / <code>强缓存</code> 三种模式，以及 Nginx 风格的 <code>gzip</code> 压缩白名单（基于 <code>sync.Pool</code> 复用内存）。</li>
+<li><strong>内置 HTTPS（HTTP/HTTPS 双模）</strong>：支持一键生成覆盖本机及所有局域网 IP 的自签名证书（也支持自定义证书或 Let's Encrypt ACME），方便在局域网 IP 下调试 <strong>WebRTC、Service Worker / PWA</strong> 以及开启 <code>COOP/COEP</code> 解锁 <code>SharedArrayBuffer</code>。</li>
+</ul>
+</li>
+</ol>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">14</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">v2mo</span>
+        <span>#1</span>
+        <span>2026/12/03 19:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>程序是 9MB，内存占用大约 9MB，很轻量</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354309"><p>程序是 9MB，内存占用大约 9MB，很轻量</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354309">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354309" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhsj</span>
+        <span>#2</span>
+        <span>2026/12/03 19:42</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>python http.server 的卖点是 python 大部分环境自带，不用安装任何依赖，不需要联网下载。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354360"><p>python http.server 的卖点是 python 大部分环境自带，不用安装任何依赖，不需要联网下载。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354360">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354360" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">mMartin</span>
+        <span>#3</span>
+        <span>2026/12/03 21:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/zhsj" target="_blank" rel="noopener noreferrer">zhsj</a> 没错 楼主对标错了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354537"><p>@<a href="/member/zhsj" target="_blank" rel="noopener noreferrer">zhsj</a> 没错 楼主对标错了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354537">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354537" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">r6cb</span>
+        <span>#4</span>
+        <span>2026/12/03 21:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>你有试过在文件资源管理器的地址栏输入<code>cmd</code>或者<code>pwsh</code>吗（其实也能在地址栏直接输入<code>python -m http.server</code>运行）</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354541"><p>你有试过在文件资源管理器的地址栏输入<code>cmd</code>或者<code>pwsh</code>吗（其实也能在地址栏直接输入<code>python -m http.server</code>运行）</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354541">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354541" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">crab</span>
+        <span>#5</span>
+        <span>2026/12/03 21:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>关键是自带</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354544"><p>关键是自带</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354544">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354544" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">aheadlead</span>
+        <span>#6</span>
+        <span>2026/12/03 21:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>二十年前有这么一个软件 <a href="https://rejetto.com/hfs/" target="_blank" rel="noopener noreferrer">https://rejetto.com/hfs/</a><br />
+特别好用（怀念）</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354548"><p>二十年前有这么一个软件 <a href="https://rejetto.com/hfs/" target="_blank" rel="noopener noreferrer">https://rejetto.com/hfs/</a><br />
+特别好用（怀念）</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354548">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354548" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">FrankAdler</span>
+        <span>#7</span>
+        <span>2026/12/03 21:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>python 自带，本就是临时用，真考虑装外部的，更简易 dufs，比你这个还轻量还成熟</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354549"><p>python 自带，本就是临时用，真考虑装外部的，更简易 dufs，比你这个还轻量还成熟</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354549">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354549" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">fstab</span>
+        <span>#8</span>
+        <span>2026/12/03 21:18</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>很简洁</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354554"><p>很简洁</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354554">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354554" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhuangzhuang1988</span>
+        <span>#9</span>
+        <span>2026/12/03 21:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p><a href="https://mongoose.ws/binary/" target="_blank" rel="noopener noreferrer">https://mongoose.ws/binary/</a><br />
+直接用这个 http 服务器， 虽然限制也多，但是足够的小<br />
+windows 108k</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354563"><p><a href="https://mongoose.ws/binary/" target="_blank" rel="noopener noreferrer">https://mongoose.ws/binary/</a><br />
+直接用这个 http 服务器， 虽然限制也多，但是足够的小<br />
+windows 108k</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354563">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354563" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">davin</span>
+        <span>#10</span>
+        <span>2026/12/03 21:54</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/aheadlead" target="_blank" rel="noopener noreferrer">aheadlead</a> 去年在老 iPad 上往 Windows 系统上互传文件，用的还是它，太好用了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354606"><p>@<a href="/member/aheadlead" target="_blank" rel="noopener noreferrer">aheadlead</a> 去年在老 iPad 上往 Windows 系统上互传文件，用的还是它，太好用了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354606">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354606" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">deplives</span>
+        <span>#11</span>
+        <span>2026/12/03 21:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>我咋觉得你反而 his 化简为繁了<br />
+python -m http.server  最大的优点不就是无需任何安装直接使用吗</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354615"><p>我咋觉得你反而 his 化简为繁了<br />
+python -m http.server  最大的优点不就是无需任何安装直接使用吗</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354615">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354615" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">aheadlead</span>
+        <span>#12</span>
+        <span>2026/12/04 00:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>不是想来踢馆哈。只是感叹一下 AI 的神力。像这样级别的需求，你让任何一个御三家，让他直接写可执行文件的 <strong>二进制</strong>，都可以给你搓出来。</p>
+<p>如果对标到 Python 的那个 HTTP server，我觉得最多不超过 50KB 的二进制就能搞定。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354806"><p>不是想来踢馆哈。只是感叹一下 AI 的神力。像这样级别的需求，你让任何一个御三家，让他直接写可执行文件的 <strong>二进制</strong>，都可以给你搓出来。</p>
+<p>如果对标到 Python 的那个 HTTP server，我觉得最多不超过 50KB 的二进制就能搞定。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354806">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354806" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">v2mo</span>
+        <span>#13</span>
+        <span>2026/12/04 00:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/aheadlead" target="_blank" rel="noopener noreferrer">aheadlead</a> 你可以试试的，</p>
+<p>内置了管理界面，<br />
+内置了 20 个语言，<br />
+内置了 GUI+CLI，AI 友好，对小白也友好。<br />
+内置了多目录挂载，多端口，<br />
+内置了限流，避免路由器被流量打死，</p>
+<p>内置 HTTPS（HTTP/HTTPS 双模）：支持一键生成覆盖本机及所有局域网 IP 的自签名证书（也支持自定义证书或 Let's Encrypt ACME），<br />
+这个模块就吃了几 MB，还是让 AI 优化了好几轮。</p>
+<p>其中开发超过了 11MB，被我压缩下去了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354856"><p>@<a href="/member/aheadlead" target="_blank" rel="noopener noreferrer">aheadlead</a> 你可以试试的，</p>
+<p>内置了管理界面，<br />
+内置了 20 个语言，<br />
+内置了 GUI+CLI，AI 友好，对小白也友好。<br />
+内置了多目录挂载，多端口，<br />
+内置了限流，避免路由器被流量打死，</p>
+<p>内置 HTTPS（HTTP/HTTPS 双模）：支持一键生成覆盖本机及所有局域网 IP 的自签名证书（也支持自定义证书或 Let's Encrypt ACME），<br />
+这个模块就吃了几 MB，还是让 AI 优化了好几轮。</p>
+<p>其中开发超过了 11MB，被我压缩下去了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354856">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354856" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">v2mo</span>
+        <span>#14</span>
+        <span>2026/12/04 01:03</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>功能侧重点是：<br />
+普通用户，一键启动，0 配置，比 python 简单很多，还有开机启动、托管管理。</p>
+<p>还有程序员的多目录挂载，本机访问，<br />
+还有程序员的 WebRTC 调试、wasm 调试。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18354860"><p>功能侧重点是：<br />
+普通用户，一键启动，0 配置，比 python 简单很多，还有开机启动、托管管理。</p>
+<p>还有程序员的多目录挂载，本机访问，<br />
+还有程序员的 WebRTC 调试、wasm 调试。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18354860">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1261982#reply18354860" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

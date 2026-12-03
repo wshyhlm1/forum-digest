@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amazon Ergo: A fast, cost-effective open-weights model | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-03/">返回日报</a>
+      <div class="source-chip">Hacker News #2</div>
+      <h1>Amazon Ergo: A fast, cost-effective open-weights model</h1>
+      <p class="original-title">Amazon Ergo: A fast, cost-effective open-weights model</p>
+      <div class="meta-line">
+        <span>科技产品</span>
+        <span>作者 mtw14</span>
+        <span>热度 1785</span>
+        <span>回复 699</span>
+        <span>2026/12/02 01:52</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50718402" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50718402.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>Today we are introducing Amazon Ergo, an agentic reasoning model built for real-world work. We’ve designed Ergo to excel at enterprise agent and software development work while being one of the fastest and lowest-cost models available today.We’re also excited to be releasing Ergo as a fully open-weights model. Customers have told us that open-weights put them in control of their AI, whether they want to run a model on their own hardware or customize it with their own data. With Ergo, users get a highly capable model along with the control and flexibility of open-weights.Ergo performs strongly on common agentic benchmarks, such as DeepSWE, AutomationBench-AA, and Terminal-Bench Science 0.1. It ranks first among U.S. open-weights models on all seven coding benchmarks we report, and first or second among all the open-weights models we compare against.We’ve also tested Ergo on real-world tasks drawn from across Amazon’s businesses, ranging from retail to chip design. These are held-out tasks: their data is kept out of training, so we believe they are the most objective measure of how Ergo will perform on the varied, real problems customers use AI to solve. On this held-out set, Ergo outperforms every open-weights model we tested, as well as the previous generation of proprietary models, GPT-5.5 and Opus 4.8.Benchmark resultsAmong open-weights models, Ergo ranks first across our held-out evals and competitively on public coding benchmarks like DeepSWE, AutomationBench-AA and Terminal-Bench Science 0.1.We compare Ergo with leading open-weights models and, for reference, with current- and previous-generation closed models.Ergo is also faster and cheaper per task. On AI SWE, it averages 14.3 minutes and $1.41 per task: 50% faster than Kimi K3.1 Pro, at about 10% lower cost.Ergo at workErgo can carry out long, multi-step tasks autonomously: it explores the problem, verifies its work, and stops once the task is complete. Engineers can hand it a design document and get a working feature, researchers and educators can turn an idea into an interactive demo in minutes, and analysts and legal teams can have it check documents against a policy or uncover errors hidden in their data. In the examples below, working from a single prompt with no human input, Ergo wrote a complete chess game with a computer opponent, rendered starlight bending around a black hole, and triaged a weekend’s worth of customer support email.Built for speedErgo runs at over 400 output tokens per second on Amazon Bedrock, where it is served on AWS Trainium3. That’s more than twice as fast as comparable models. It costs $1 per million input tokens and $3 per million output tokens, a fraction of the cost of models with similar capabilities. Ergo’s speed comes from co-designing the model, hardware, and software.Turbo mode. Ergo can also run on Trainium3SR, which pairs Trainium3 with a specialized SRAM-based chip designed to take on work from the token generation phase of inference. Running on both chips, Ergo reaches 2,200 output tokens per second, nearly 5x its already industry-leading standard speed. Turbo mode is available in limited preview, and its pricing will be announced later.How we built ErgoWe built the infrastructure behind Ergo from scratch in 11 months, allowing us to scale pretraining, data, and post-training. Ergo was pretrained on large GPU clusters on AWS and post-trained on a mix of accelerators, including Trainium. Our pretraining infrastructure is fault-tolerant and bitwise deterministic, achieving 96% goodput throughout pretraining.ArchitectureErgo is a mixture-of-experts transformer. Each token passes through only a small part of the network, so the model has 1.1 trillion parameters in total but uses only 55 billion of them for each token.Compute efficiencyCompute is one of the largest costs of building a frontier model. By our estimate, Ergo’s base model is 19.6 times as efficient as Kimi K2 Base on code, and 5.9 times as efficient on documents.How we measure it. Efficiency is defined as the ratio of compute necessary to achieve a fixed loss (in nats per byte, NPB). We measure loss on two held-out datasets: code, from a snapshot that predates widespread use of AI coding agents, and documents. Neither is publicly available, and both were deduplicated against Ergo’s training data.With much less training compute, Ergo’s base model has lower loss on code than every model we scored from other labs, including the post-trained Kimi K3.1 Pro and Kimi K3 (0.1559 vs 0.1564 NPB), and is 0.0002 behind Kimi K3 on documents.Scaling ladderWe used scaling laws to predict the performance of our largest models by fitting against a ladder of smaller ones. Our intermediate and largest models match the prediction almost exactly, indicating near-perfect extrapolation even over two orders of magnitude more training compute. We achieved this through research into architecture, optimization, and data methods that stabilize training, resulting in a pretraining run with no loss spikes from start to finish.Safety and privacyErgo is built to work as a coding agent, and an agent that can run commands can also delete files or expose credentials. We evaluated Ergo before release in three areas: harmful content, agentic behavior, and privacy. In each area we tested both sides: that Ergo declines what it should, and that it still helps with legitimate requests.In our tests, Ergo consistently declines requests for harmful content, including requests disguised as role-play, fiction, or claimed authority, while still answering legitimate questions on sensitive topics. In sandboxed agentic scenarios, we checked that it stops and asks before a dangerous action and simply does the work when a request is safe. Ergo is trained to be resistant to malicious instructions planted in the content it reads. We also checked that it avoids outputting private information about people. These behaviors are enabled by safety-focused scaling: data curation and processing in pretraining and safety post-training. In addition, we worked with specialized firms to evaluate Ergo under Amazon’s Frontier Model Safety Framework, including on Offensive Cyberoperations, Chemical, Biological, Radiological and Nuclear (CBRN) capabilities, Loss of Control, and Harmful Manipulation. You can read more about our approach to evaluations in Ergo’s AI Service Card and our upcoming Frontier Model Safety Report.Privacy on Amazon Bedrock. On Bedrock, Ergo runs with zero data retention: Amazon does not store your prompts or outputs, and your data is never used to train models. It runs on infrastructure built on the AWS Nitro System, with zero operator access. Amazon Bedrock Guardrails add another optional layer of protection.Self-hosted deployments. Because the weights are open, customers who fine-tune or self-host Ergo are responsible for evaluating and safeguarding their own deployments, including protecting their own runtime data, and applying appropriate runtime controls.LicenseErgo’s weights are available under the Amazon Ergo Open-Weights License. The license is free of charge. You can run, fine-tune, modify, and redistribute Ergo, and build it into commercial products, as long as you follow the acceptable use policy.What&#39;s nextErgo is the first step on our path to safe frontier intelligence. We are still early on the scaling trajectory, and we will continue to train larger and more capable models.Read more on the Amazon Ergo product page, or get started today on Amazon Bedrock. Ergo will be available in Kiro today.Get the latest on everything announced at re:Invent with the AWS re:Invent News Brief.</li></ul>
+      
+      <p class="reason">命中 4 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><a href="https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/" target="_blank" rel="noopener noreferrer">https://techcrunch.com/2026/12/01/amazon-releases-its-first-...</a><p><a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener noreferrer">https://huggingface.co/Amazon-FMR/Ergo</a>, <a href="https://huggingface.co/collections/Amazon-FMR/amazon-ergo" target="_blank" rel="noopener noreferrer">https://huggingface.co/collections/Amazon-FMR/amazon-ergo</a></p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><a href="https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/" target="_blank" rel="noopener noreferrer">https://techcrunch.com/2026/12/01/amazon-releases-its-first-...</a><p><a href="https://huggingface.co/Amazon-FMR/Ergo" target="_blank" rel="noopener noreferrer">https://huggingface.co/Amazon-FMR/Ergo</a>, <a href="https://huggingface.co/collections/Amazon-FMR/amazon-ergo" target="_blank" rel="noopener noreferrer">https://huggingface.co/collections/Amazon-FMR/amazon-ergo</a></p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">peri-cl</span>
+        
+        <span>2026/12/02 07:01</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This isn't an open-weight license. Not even by the generous neo-definitions of "open".  Because it disallows modifiying its weights to disable refusals:<p><a href="https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md#exhibit-a---acceptable-use-policy" target="_blank" rel="noopener noreferrer">https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md#...</a> (<i>"Prohibitions"</i>)</p><p>&gt; <i>"Licensee may not use, or facilitate or allow others to use, Amazon Ergo: [...] to intentionally circumvent safety measures or model alignment to enable model functionality disabled by Amazon or that otherwise violates this Policy."</i></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50722288">This isn't an open-weight license. Not even by the generous neo-definitions of "open".  Because it disallows modifiying its weights to disable refusals:<p><a href="https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md#exhibit-a---acceptable-use-policy" target="_blank" rel="noopener noreferrer">https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md#...</a> (<i>"Prohibitions"</i>)</p><p>&gt; <i>"Licensee may not use, or facilitate or allow others to use, Amazon Ergo: [...] to intentionally circumvent safety measures or model alignment to enable model functionality disabled by Amazon or that otherwise violates this Policy."</i></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50722288">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50722288" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">limagnolia</span>
+        
+        <span>2026/12/02 07:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I always feel free to ignore LLM weight licenses, as I don't think copyright covers machine output.  Obviously you may come to a different conclusion, but that is what I am doing, for now.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50722628">I always feel free to ignore LLM weight licenses, as I don't think copyright covers machine output.  Obviously you may come to a different conclusion, but that is what I am doing, for now.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50722628">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50722628" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">keeda</span>
+        
+        <span>2026/12/02 14:47</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><i>&gt;... I don't think copyright covers machine output.</i><p>Careful here: software binaries are typically "machine output" but are very definitely covered by copyright. The trick is, they are "derived works" from other copyrightable work, namely the code itself.</p><p>I don't know, and I think the courts don't either, what the situation is with LLM weights. I would guess Amazon's lawyers have some legal theory here.</p><p>But I also think Amazon doesn't care much, seeing as it is giving away the weights for free. I suspect the license restrictions are just CYA in case somebody <i>does</i> abliterate it and do bad things with it.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50725970"><i>&gt;... I don't think copyright covers machine output.</i><p>Careful here: software binaries are typically "machine output" but are very definitely covered by copyright. The trick is, they are "derived works" from other copyrightable work, namely the code itself.</p><p>I don't know, and I think the courts don't either, what the situation is with LLM weights. I would guess Amazon's lawyers have some legal theory here.</p><p>But I also think Amazon doesn't care much, seeing as it is giving away the weights for free. I suspect the license restrictions are just CYA in case somebody <i>does</i> abliterate it and do bad things with it.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50725970">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50725970" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">indigovole</span>
+        
+        <span>2026/12/02 21:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I doubt that models are protected.<p>A collection of data has to be the result of some human expressive intent, like _editing_, not the output of an automated process. The phonebook white pages - if anyone remembers phonebook - is the canonical example of a data collection that is _not_ protected by copyright, since Feist v Rural.</p><p>Also, enforcement of database copyright requires the database to have been registered with the Copyright Office ahead of time, unlike other forms of copyrighted work.</p><p>The Netherlands used to have a stronger form of database copyright called _beschriftschirmung_ (sp? looks more like German than Dutch), but that was eliminated decades ago.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50728954">I doubt that models are protected.<p>A collection of data has to be the result of some human expressive intent, like _editing_, not the output of an automated process. The phonebook white pages - if anyone remembers phonebook - is the canonical example of a data collection that is _not_ protected by copyright, since Feist v Rural.</p><p>Also, enforcement of database copyright requires the database to have been registered with the Copyright Office ahead of time, unlike other forms of copyrighted work.</p><p>The Netherlands used to have a stronger form of database copyright called _beschriftschirmung_ (sp? looks more like German than Dutch), but that was eliminated decades ago.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50728954">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50728954" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">seba_dos1</span>
+        
+        <span>2026/12/02 16:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'm not sure whether "derived works" is something that someone publishing an LLM actually wants to be considered.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50726610">I'm not sure whether "derived works" is something that someone publishing an LLM actually wants to be considered.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50726610">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50726610" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Lerc</span>
+        
+        <span>2026/12/02 17:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I don't think copyright should apply to models or their output, but should people decide othewise, ownership shouldn't be given just for training.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50727049">I don't think copyright should apply to models or their output, but should people decide othewise, ownership shouldn't be given just for training.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50727049">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50727049" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">rootnod3</span>
+        
+        <span>2026/12/02 22:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Not on their output, but the training input should definitely be considered. And by extension then the output too.<p>If you train a LLM on GPL input you publish the entire training set and the weights.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50729180">Not on their output, but the training input should definitely be considered. And by extension then the output too.<p>If you train a LLM on GPL input you publish the entire training set and the weights.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50729180">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50729180" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">necovek</span>
+        
+        <span>2026/12/03 00:31</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I am pretty confident all of the proprietary models have been trained on GPL input (like Linux source code).  So far, this has not meant that the entire training set nor weights get to be covered by GPL — not even FSF wants it that way, or so it seems.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50731445">I am pretty confident all of the proprietary models have been trained on GPL input (like Linux source code).  So far, this has not meant that the entire training set nor weights get to be covered by GPL — not even FSF wants it that way, or so it seems.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50731445">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50731445" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">spwa4</span>
+        
+        <span>2026/12/03 19:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Why discuss this? Courts have demonstrated that whoever is the billionaire is always right. And you're not a billionaire. You are wrong. The actual facts don't matter. To prove this, consider the totally illogical and unworkable judgements courts have rendered:<p>If you look at LLMs like an algorithm, then there's 2 phases. One takes as input training data. One takes as input what we've brilliantly decided to call "input data". The purpose of training data is to make the LLM produce things closer to the training data, eventually identical (with enough training). The purpose of input data is to specify a usually pretty drastic transformation to be done to the input data. That's what the algorithm <i>does</i>. Training data gets duplicated, as much as possible. Input data gets transformed, changed, rewritten, ... So obviously the LLM constructed by the training data is the big offender for copyright. But reasoning, even if it's obviously correct, makes billionaires "poor".</p><p>1) if you're a billionaire company "LLM provider" and you've committed <i>hundreds of millions</i> of copyright violations to make your LLM, first of all, that's fine, and second your model is not covered by copyright, nor is it's output. For that, courts are literally willing to declare AI models "natural persons" (because only natural persons can create anything copyrighted. In other words, if LLM models aren't legally natural persons, for copyright, then OpenAI and Anthropic have nothing to sell, since you won't be legally allowed to <i>use</i> LLM outputs)</p><p><a href="https://ailawsuittracker.com/blog/fair-use-ai-training/" target="_blank" rel="noopener noreferrer">https://ailawsuittracker.com/blog/fair-use-ai-training/</a></p><p>Keep in mind that hundreds of millions (which was only the copyrights by the author's guild, in other words, not even 0.1% of what they actually copied) times even a very small punishment is still enough to put Sam Altman, Bill Gates, Mark Zuckerberg and Dario Amodei in the poorhouse, and even a 10 minute jail sentence would lock them up for life (and keep in mind that, for copyright, courts imprisoned 9 year olds for 2 months for a single infraction)</p><p>2) if you are a billionaire company (like rockstar games) and some non-billionaires use an LLM to create something equivalent to your product, then suddenly all AI use is both illegal <i>and</i> the LLM providers get forced to expose their users</p><p><a href="https://www.reddit.com/r/LowStakesConspiracies/comments/1y4ppkm/anthropic_are_working_with_take2_and_allowing_the/" target="_blank" rel="noopener noreferrer">https://www.reddit.com/r/LowStakesConspiracies/comments/1y4p...</a></p><p>In this case, the transformation requested by the decompiler vibe coders was very drastic, and explicitly falls under DMCA exception (they are asking to make code that is compatible with the GTA data files). NOT A SINGLE BYTE of the decomps comes from the original GTA without a huge complicated transformation (OpenAI claimed the model has 6T parameters, which is close to the shortest description of that transformation. Therefore, quantitatively measured, it's a MASSIVE difference)</p><p>Therefore the <i>reasonable</i> legal interpretation for copyright is that training would be covered under copyright and input data <i>wouldn't</i>. Because training data gets duplicated by the algortihm, and input data <i>explicitly</i> doesn't.</p><p>The arguments of the AI labs boil down to "only what WE do deserves copyright protection, nothing anybody else does". And of course, they've got billions of dollars so the courts follow that utterly dishonest, stupid and inconsistent argument. Another obvious inconsistency: what happens when TWO companies make that argument and both have produced an LLM with each other's output? (ie. the real reason Dario Amodei is making the Taliban argument: "if you let anyone else have frontier AI then AI won't be moral")</p><p>This is absurdly unworkable since the models will soon not just be able to "decomp" GTA VI, but "make a better GTA VI" will actually start working in a year (or maybe 5, the point is not how long it takes). A year after that Qwen 3.8 27B can do that. And then what? Make the words "make a better GTA VI" fully owned by Rockstar games, just those words? Just one of the utter stupidities court billionaire-is-always-right judgements will lead to.</p><p>BUT we need to redirect money flows to billionaires, in fact a real credible judgement would destroy OpenAI, Anthropic, Google, Facebook and others, so the courts take the opposite, completely illogical (and therefore unworkable) position. The position is unworkable because it's illogical and therefore will generate endless contradictions. Why do they do this? Because WILL ANYONE THINK OF THE CHIL... wait, what do you call little dollars getting bigger?</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50744167">Why discuss this? Courts have demonstrated that whoever is the billionaire is always right. And you're not a billionaire. You are wrong. The actual facts don't matter. To prove this, consider the totally illogical and unworkable judgements courts have rendered:<p>If you look at LLMs like an algorithm, then there's 2 phases. One takes as input training data. One takes as input what we've brilliantly decided to call "input data". The purpose of training data is to make the LLM produce things closer to the training data, eventually identical (with enough training). The purpose of input data is to specify a usually pretty drastic transformation to be done to the input data. That's what the algorithm <i>does</i>. Training data gets duplicated, as much as possible. Input data gets transformed, changed, rewritten, ... So obviously the LLM constructed by the training data is the big offender for copyright. But reasoning, even if it's obviously correct, makes billionaires "poor".</p><p>1) if you're a billionaire company "LLM provider" and you've committed <i>hundreds of millions</i> of copyright violations to make your LLM, first of all, that's fine, and second your model is not covered by copyright, nor is it's output. For that, courts are literally willing to declare AI models "natural persons" (because only natural persons can create anything copyrighted. In other words, if LLM models aren't legally natural persons, for copyright, then OpenAI and Anthropic have nothing to sell, since you won't be legally allowed to <i>use</i> LLM outputs)</p><p><a href="https://ailawsuittracker.com/blog/fair-use-ai-training/" target="_blank" rel="noopener noreferrer">https://ailawsuittracker.com/blog/fair-use-ai-training/</a></p><p>Keep in mind that hundreds of millions (which was only the copyrights by the author's guild, in other words, not even 0.1% of what they actually copied) times even a very small punishment is still enough to put Sam Altman, Bill Gates, Mark Zuckerberg and Dario Amodei in the poorhouse, and even a 10 minute jail sentence would lock them up for life (and keep in mind that, for copyright, courts imprisoned 9 year olds for 2 months for a single infraction)</p><p>2) if you are a billionaire company (like rockstar games) and some non-billionaires use an LLM to create something equivalent to your product, then suddenly all AI use is both illegal <i>and</i> the LLM providers get forced to expose their users</p><p><a href="https://www.reddit.com/r/LowStakesConspiracies/comments/1y4ppkm/anthropic_are_working_with_take2_and_allowing_the/" target="_blank" rel="noopener noreferrer">https://www.reddit.com/r/LowStakesConspiracies/comments/1y4p...</a></p><p>In this case, the transformation requested by the decompiler vibe coders was very drastic, and explicitly falls under DMCA exception (they are asking to make code that is compatible with the GTA data files). NOT A SINGLE BYTE of the decomps comes from the original GTA without a huge complicated transformation (OpenAI claimed the model has 6T parameters, which is close to the shortest description of that transformation. Therefore, quantitatively measured, it's a MASSIVE difference)</p><p>Therefore the <i>reasonable</i> legal interpretation for copyright is that training would be covered under copyright and input data <i>wouldn't</i>. Because training data gets duplicated by the algortihm, and input data <i>explicitly</i> doesn't.</p><p>The arguments of the AI labs boil down to "only what WE do deserves copyright protection, nothing anybody else does". And of course, they've got billions of dollars so the courts follow that utterly dishonest, stupid and inconsistent argument. Another obvious inconsistency: what happens when TWO companies make that argument and both have produced an LLM with each other's output? (ie. the real reason Dario Amodei is making the Taliban argument: "if you let anyone else have frontier AI then AI won't be moral")</p><p>This is absurdly unworkable since the models will soon not just be able to "decomp" GTA VI, but "make a better GTA VI" will actually start working in a year (or maybe 5, the point is not how long it takes). A year after that Qwen 3.8 27B can do that. And then what? Make the words "make a better GTA VI" fully owned by Rockstar games, just those words? Just one of the utter stupidities court billionaire-is-always-right judgements will lead to.</p><p>BUT we need to redirect money flows to billionaires, in fact a real credible judgement would destroy OpenAI, Anthropic, Google, Facebook and others, so the courts take the opposite, completely illogical (and therefore unworkable) position. The position is unworkable because it's illogical and therefore will generate endless contradictions. Why do they do this? Because WILL ANYONE THINK OF THE CHIL... wait, what do you call little dollars getting bigger?</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50744167">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50744167" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">reedciccio</span>
+        
+        <span>2026/12/03 15:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Binaries are a different representation of source code. Source and binary are the same artifact of human creativity in two forms and that's why both fall under copyright. This was clarified by US court cases and legislation since the 1980s. Weights are the  probabilistic output of a series of calculations, an artifact on their own. It's hard to see the human creative effort in the weights themselves. But, it's also hard to believe that's they have no legal regime at all. Court cases will pop up, like in the 80s.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50741874">Binaries are a different representation of source code. Source and binary are the same artifact of human creativity in two forms and that's why both fall under copyright. This was clarified by US court cases and legislation since the 1980s. Weights are the  probabilistic output of a series of calculations, an artifact on their own. It's hard to see the human creative effort in the weights themselves. But, it's also hard to believe that's they have no legal regime at all. Court cases will pop up, like in the 80s.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50741874">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50741874" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">SR2Z</span>
+        
+        <span>2026/12/02 16:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Abliterating the model is against the terms of use, but it's not a copyright violation.  IMO, IANAL.<p>Post-training SHOULD be a transformative use. It's definitely unrealistic to expect everyone who ends up with a copy of the model to have agreed to the terms of use.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50726693">Abliterating the model is against the terms of use, but it's not a copyright violation.  IMO, IANAL.<p>Post-training SHOULD be a transformative use. It's definitely unrealistic to expect everyone who ends up with a copy of the model to have agreed to the terms of use.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50726693">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50726693" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Gasp0de</span>
+        
+        <span>2026/12/02 16:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If any LLM company ever sues someone over "derived works", I sure hope that they win the suit then be sued to death in return because everything their LLM outputs is a derived work.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50726647">If any LLM company ever sues someone over "derived works", I sure hope that they win the suit then be sued to death in return because everything their LLM outputs is a derived work.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50726647">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50726647" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Incipient</span>
+        
+        <span>2026/12/02 17:05</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">No they're <i>transformative</i> works. Because that was a hair we really needed to split...</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50726850">No they're <i>transformative</i> works. Because that was a hair we really needed to split...</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50726850">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50726850" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Lerc</span>
+        
+        <span>2026/12/02 17:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Are you suggesting we didn't need to come up with a notion of what is transformative.<p>Gyles v Wilcox was a while ago now and people generally think that Phillip Yorke had the right idea about this (certain other issues, not so much)</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50727116">Are you suggesting we didn't need to come up with a notion of what is transformative.<p>Gyles v Wilcox was a while ago now and people generally think that Phillip Yorke had the right idea about this (certain other issues, not so much)</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50727116">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50727116" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">sandworm101</span>
+        
+        <span>2026/12/02 21:17</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It is protected by copyright the moment it is fixed in a recordable medium. The courts won't see much difference between the saved machine output creating an AI and the machine output that is a photograph stored on a memory card. The needed amount of human input is practically nil. Selection of training material would be enough. (Compare snapping a random photograph of a sunset.  You own that image regardless of you near-zero input.)</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50728672">It is protected by copyright the moment it is fixed in a recordable medium. The courts won't see much difference between the saved machine output creating an AI and the machine output that is a photograph stored on a memory card. The needed amount of human input is practically nil. Selection of training material would be enough. (Compare snapping a random photograph of a sunset.  You own that image regardless of you near-zero input.)</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50728672">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50728672" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">xhkkffbf</span>
+        
+        <span>2026/12/03 00:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">But only when it's done by a human. We've already seen that AI output wasn't eligible for copyright in some cases. Do the weights fall into this class?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50731221">But only when it's done by a human. We've already seen that AI output wasn't eligible for copyright in some cases. Do the weights fall into this class?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50731221">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50731221" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2026/12/02 14:57</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50726031"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50726031">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50726031" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">Quarrel</span>
+        
+        <span>2026/12/02 07:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">They aren’t using copyright to enforce this.<p>If you want to use it, you need to agree to this license.</p><p>You may ignore it, but it is almost definitely enforceable.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50722756">They aren’t using copyright to enforce this.<p>If you want to use it, you need to agree to this license.</p><p>You may ignore it, but it is almost definitely enforceable.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50722756">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50722756" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">orlp</span>
+        
+        <span>2026/12/02 10:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You have to use copyright to enforce this. If not, it's as simple as:<p>1. Person A downloads the weights, agreeing to a license.</p><p>2. Person A shares only the weights, without license, to person B. If the work isn't copyrightable, this copy is legal regardless of license.</p><p>3. Person B didn't agree to anything, and thus is unencumbered.</p><p>Note that person A might still be in hot water legally for, and I quote from the license (emphasis mine):</p><p>&gt; Licensee may not use, or *facilitate or allow others to use*, Amazon Ergo, ...</p><p>But here the focus is on person B, who remains unencumbered.</p><p>So only one person has to 'take one for the team', essentially, to launder the weights completely license-free, if they aren't copyrightable.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50724105">You have to use copyright to enforce this. If not, it's as simple as:<p>1. Person A downloads the weights, agreeing to a license.</p><p>2. Person A shares only the weights, without license, to person B. If the work isn't copyrightable, this copy is legal regardless of license.</p><p>3. Person B didn't agree to anything, and thus is unencumbered.</p><p>Note that person A might still be in hot water legally for, and I quote from the license (emphasis mine):</p><p>&gt; Licensee may not use, or *facilitate or allow others to use*, Amazon Ergo, ...</p><p>But here the focus is on person B, who remains unencumbered.</p><p>So only one person has to 'take one for the team', essentially, to launder the weights completely license-free, if they aren't copyrightable.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50724105">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50724105" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">jeremyjh</span>
+        
+        <span>2026/12/02 10:22</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Amazon's partners are not going to host it or distribute it. So yes, you can download it, ablate it and run it on your own machine as much as you want.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50724198">Amazon's partners are not going to host it or distribute it. So yes, you can download it, ablate it and run it on your own machine as much as you want.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50724198">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50724198" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
