@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用纯 SwiftUI Canvas 给家里画了一本离线 2.5D 收纳手帐「纸上小屋 / TinyNook」（无账号、端侧 Vision 抠图、首周 $2.99 买断，评论抽送 15 个永久解锁码） | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-05/">返回日报</a>
+      <div class="source-chip">V2EX #3</div>
+      <h1>用纯 SwiftUI Canvas 给家里画了一本离线 2.5D 收纳手帐「纸上小屋 / TinyNook」（无账号、端侧 Vision 抠图、首周 $2.99 买断，评论抽送 15 个永久解锁码）</h1>
+      <p class="original-title">用纯 SwiftUI Canvas 给家里画了一本离线 2.5D 收纳手帐「纸上小屋 / TinyNook」（无账号、端侧 Vision 抠图、首周 $2.99 买断，评论抽送 15 个永久解锁码）</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 lpk8848yahooo</span>
+        <span>热度 29</span>
+        <span>回复 29</span>
+        <span>2026/12/05 14:54</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1262387" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1262387.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>大家好，来分享一下今天凌晨刚过审上架 App Store 的独立开发作品 —— 纸上小屋（TinyNook）。</li><li>平时总忘记布洛芬、备用数据线、护照或换季衣物塞在哪个柜子，冰箱和药箱里的东西也经常过期了才想起来。之前试过不少家庭收纳 App，大多像仓库进销存表格一样冰冷，而且动不动就要注册账号、传照片到第三方服务器、再加个按月扣费的订阅制。</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>大家好，来分享一下今天凌晨刚过审上架 App Store 的独立开发作品 —— <strong>纸上小屋（TinyNook）</strong>。</p>
+<p></p>
+为什么要做这个 App？
+<p>平时总忘记布洛芬、备用数据线、护照或换季衣物塞在哪个柜子，冰箱和药箱里的东西也经常过期了才想起来。之前试过不少家庭收纳 App，大多像仓库进销存表格一样冰冷，而且动不动就要注册账号、传照片到第三方服务器、再加个按月扣费的订阅制。</p>
+<p>我更习惯靠<strong>空间记忆</strong>找东西（记住「书房斗柜上层」，而不是 <code>分类 &gt; 杂物 &gt; 子文件夹 4</code>），于是干脆自己写了一本 <strong>2.5D 绘本手帐</strong>：</p>
+<p></p>
+核心体验与几个有意思的技术点（iOS 18+ / iPhone &amp; iPad）
+<ul>
+<li><strong>纯 SwiftUI <code>Canvas</code> 手写 2.5D 渲染（未引入 SceneKit / RealityKit）</strong>：纯 Swift 几何投影 + 拓扑画家排序 + 昼夜天光系统，白天有柔和日光影子，入夜亮起室内暖灯，搜东西时命中的房间会单独亮灯；同一套轻量渲染管线也直接复用于原生 <strong>WidgetKit 桌面小组件</strong>（仅 13.2 MB，零第三方运行时依赖）。</li>
+<li><strong>100% 端侧 Apple Vision 离线处理</strong>：单拍或「一次拍一排」自动透明抠图成贴纸，端侧 OCR 识别包装字样与中英文保质期，条码本地复用，照片绝不离开你的设备。</li>
+<li><strong>抽屉拖放 &amp; 手帐二维码箱贴</strong>：把抠好的贴纸直接拖进自动拉开的抽屉/柜格/桌面；为任意收纳箱导出手帐风二维码箱贴 PDF，贴在外箱上用 iPhone 相机一扫直达该格清单。</li>
+<li><strong>多空间手帐</strong>：除家里外，可单独建「我的工位」「汽车后备箱」「旅行行李箱」多本手帐。</li>
+<li><strong>极简隐私与 Core Data 双库隔离</strong>：零账号、零广告、零统计 SDK（App Store 隐私标签为 Data Not Collected）。可选开启 Apple iCloud 同步与家庭手帐共享，在共享家手帐里标记「只有我能看到」的私人物品，底层会物理迁移到个人 Private Store，彻底不向家庭成员同步。</li>
+</ul>
+价格与下载
+<ul>
+<li><strong>免费额度</strong>：50 件物品内永久免费（内置的 3 件起步示例不占额度），<strong>且查看、整理与导出完整离线备份包永久免费</strong>。</li>
+<li><strong>一次性买断（零订阅）</strong>：首周早鸟 <strong>$2.99</strong>（原价 $6.99），支持 <strong>Apple 家人共享</strong>。</li>
+<li><strong>App Store 下载</strong>（目前已在美 / 港 / 台 / 日 / 新 / 英 / 加 / 澳等 147 个海外地区上架，国区个人 ICP 备案刚刚提交正在走审核）：<br />
+<a href="https://apps.apple.com/app/id6795382787" target="_blank" rel="noopener noreferrer">https://apps.apple.com/app/id6795382787</a></li>
+<li><strong>官网与隐私说明</strong>：<a href="https://luinn.github.io/MyStuff-Support/" target="_blank" rel="noopener noreferrer">https://luinn.github.io/MyStuff-Support/</a></li>
+</ul>
+
+🎁 给 V 友抽送 15 个永久买断免费兑换码
+<p>在评论区聊聊<strong>你家里最容易找不到的东西是什么</strong>（或者提任何交互/功能建议、吐槽都行！），<strong>24 小时内抽 15 位朋友私信送「永久解锁」Apple 官方免费兑换链接</strong>（点开直接兑换，不需要额外操作；如遇无外区 ID 的朋友也可以告诉我）。</p>
+<p>欢迎大家试用拍砖，每一条建议都会认真看、快速迭代进 1.0.1！</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>大家好，来分享一下今天凌晨刚过审上架 App Store 的独立开发作品 —— <strong>纸上小屋（TinyNook）</strong>。</p>
+<p></p>
+为什么要做这个 App？
+<p>平时总忘记布洛芬、备用数据线、护照或换季衣物塞在哪个柜子，冰箱和药箱里的东西也经常过期了才想起来。之前试过不少家庭收纳 App，大多像仓库进销存表格一样冰冷，而且动不动就要注册账号、传照片到第三方服务器、再加个按月扣费的订阅制。</p>
+<p>我更习惯靠<strong>空间记忆</strong>找东西（记住「书房斗柜上层」，而不是 <code>分类 &gt; 杂物 &gt; 子文件夹 4</code>），于是干脆自己写了一本 <strong>2.5D 绘本手帐</strong>：</p>
+<p></p>
+核心体验与几个有意思的技术点（iOS 18+ / iPhone &amp; iPad）
+<ul>
+<li><strong>纯 SwiftUI <code>Canvas</code> 手写 2.5D 渲染（未引入 SceneKit / RealityKit）</strong>：纯 Swift 几何投影 + 拓扑画家排序 + 昼夜天光系统，白天有柔和日光影子，入夜亮起室内暖灯，搜东西时命中的房间会单独亮灯；同一套轻量渲染管线也直接复用于原生 <strong>WidgetKit 桌面小组件</strong>（仅 13.2 MB，零第三方运行时依赖）。</li>
+<li><strong>100% 端侧 Apple Vision 离线处理</strong>：单拍或「一次拍一排」自动透明抠图成贴纸，端侧 OCR 识别包装字样与中英文保质期，条码本地复用，照片绝不离开你的设备。</li>
+<li><strong>抽屉拖放 &amp; 手帐二维码箱贴</strong>：把抠好的贴纸直接拖进自动拉开的抽屉/柜格/桌面；为任意收纳箱导出手帐风二维码箱贴 PDF，贴在外箱上用 iPhone 相机一扫直达该格清单。</li>
+<li><strong>多空间手帐</strong>：除家里外，可单独建「我的工位」「汽车后备箱」「旅行行李箱」多本手帐。</li>
+<li><strong>极简隐私与 Core Data 双库隔离</strong>：零账号、零广告、零统计 SDK（App Store 隐私标签为 Data Not Collected）。可选开启 Apple iCloud 同步与家庭手帐共享，在共享家手帐里标记「只有我能看到」的私人物品，底层会物理迁移到个人 Private Store，彻底不向家庭成员同步。</li>
+</ul>
+价格与下载
+<ul>
+<li><strong>免费额度</strong>：50 件物品内永久免费（内置的 3 件起步示例不占额度），<strong>且查看、整理与导出完整离线备份包永久免费</strong>。</li>
+<li><strong>一次性买断（零订阅）</strong>：首周早鸟 <strong>$2.99</strong>（原价 $6.99），支持 <strong>Apple 家人共享</strong>。</li>
+<li><strong>App Store 下载</strong>（目前已在美 / 港 / 台 / 日 / 新 / 英 / 加 / 澳等 147 个海外地区上架，国区个人 ICP 备案刚刚提交正在走审核）：<br />
+<a href="https://apps.apple.com/app/id6795382787" target="_blank" rel="noopener noreferrer">https://apps.apple.com/app/id6795382787</a></li>
+<li><strong>官网与隐私说明</strong>：<a href="https://luinn.github.io/MyStuff-Support/" target="_blank" rel="noopener noreferrer">https://luinn.github.io/MyStuff-Support/</a></li>
+</ul>
+
+🎁 给 V 友抽送 15 个永久买断免费兑换码
+<p>在评论区聊聊<strong>你家里最容易找不到的东西是什么</strong>（或者提任何交互/功能建议、吐槽都行！），<strong>24 小时内抽 15 位朋友私信送「永久解锁」Apple 官方免费兑换链接</strong>（点开直接兑换，不需要额外操作；如遇无外区 ID 的朋友也可以告诉我）。</p>
+<p>欢迎大家试用拍砖，每一条建议都会认真看、快速迭代进 1.0.1！</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">xiaweian</span>
+        <span>#1</span>
+        <span>2026/12/05 14:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>各种小工具啥的，随手一放转眼不见了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359186"><p>各种小工具啥的，随手一放转眼不见了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359186">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359186" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">DeliMG</span>
+        <span>#2</span>
+        <span>2026/12/05 15:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这个不错啊，不过我没看到哪里可以加一个到期日。是没这个功能吗？求个码谢谢。 Y2hlbmNoZW5AZHVjay5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359194"><p>这个不错啊，不过我没看到哪里可以加一个到期日。是没这个功能吗？求个码谢谢。 Y2hlbmNoZW5AZHVjay5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359194">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359194" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">eocp2020</span>
+        <span>#3</span>
+        <span>2026/12/05 15:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>看着不错啊，参与一下<br />
+cG02NjZAcHJvdG9ubWFpbC5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359195"><p>看着不错啊，参与一下<br />
+cG02NjZAcHJvdG9ubWFpbC5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359195">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359195" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">jinxing</span>
+        <span>#4</span>
+        <span>2026/12/05 15:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>NDQ0ODMzMEBnbWFpbC5jb20= 看着还可以参与一下</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359196"><p>NDQ0ODMzMEBnbWFpbC5jb20= 看着还可以参与一下</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359196">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359196" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lpk8848yahooo</span>
+        <span>#5</span>
+        <span>2026/12/05 15:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/xiaweian" target="_blank" rel="noopener noreferrer">xiaweian</a> #1 太懂了哈哈哈，剪刀、螺丝刀、内六角扳手这种小工具最容易随手一放就不见，记进纸上小屋后拿出来还能记「已拿出」，用完一键放回原位～</p>
+<p>@<a href="/member/DeliMG" target="_blank" rel="noopener noreferrer">DeliMG</a> #2 有的！目前 1.0 设到期日有两个地方：</p>
+<ol>
+<li>拍照录入时如果包装上有日期会自动端侧 OCR 识出；食品/药品没拍到日期时下方会出现「补拍日期」扫背面；</li>
+<li>点进任意物品的详情页，往下滑到「改一改」区块里有「保质期」快捷选项可直接点选。</li>
+</ol>
+<p>你反馈得特别准，目前入口确实藏得有点深、而且还缺一个直接弹日历精确自选任意日期的入口（像证件、滤芯、保修期都很需要），已经立刻记进 1.0.1 优化清单，很快就会补上！非常感谢第一时间下载试用！</p>
+<p>@<a href="/member/DeliMG" target="_blank" rel="noopener noreferrer">DeliMG</a> #2 @<a href="/member/eocp2020" target="_blank" rel="noopener noreferrer">eocp2020</a> #3 @<a href="/member/jinxing" target="_blank" rel="noopener noreferrer">jinxing</a> #4 几位留的 Base64 邮箱都解码收好啦，感谢支持和参与，马上把永久免费兑换链接发到你们邮箱～</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359216"><p>@<a href="/member/xiaweian" target="_blank" rel="noopener noreferrer">xiaweian</a> #1 太懂了哈哈哈，剪刀、螺丝刀、内六角扳手这种小工具最容易随手一放就不见，记进纸上小屋后拿出来还能记「已拿出」，用完一键放回原位～</p>
+<p>@<a href="/member/DeliMG" target="_blank" rel="noopener noreferrer">DeliMG</a> #2 有的！目前 1.0 设到期日有两个地方：</p>
+<ol>
+<li>拍照录入时如果包装上有日期会自动端侧 OCR 识出；食品/药品没拍到日期时下方会出现「补拍日期」扫背面；</li>
+<li>点进任意物品的详情页，往下滑到「改一改」区块里有「保质期」快捷选项可直接点选。</li>
+</ol>
+<p>你反馈得特别准，目前入口确实藏得有点深、而且还缺一个直接弹日历精确自选任意日期的入口（像证件、滤芯、保修期都很需要），已经立刻记进 1.0.1 优化清单，很快就会补上！非常感谢第一时间下载试用！</p>
+<p>@<a href="/member/DeliMG" target="_blank" rel="noopener noreferrer">DeliMG</a> #2 @<a href="/member/eocp2020" target="_blank" rel="noopener noreferrer">eocp2020</a> #3 @<a href="/member/jinxing" target="_blank" rel="noopener noreferrer">jinxing</a> #4 几位留的 Base64 邮箱都解码收好啦，感谢支持和参与，马上把永久免费兑换链接发到你们邮箱～</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359216">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359216" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">givebest</span>
+        <span>#6</span>
+        <span>2026/12/05 15:26</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>昨天体温计找了半天没找到。。。Z2l2ZW5sb3ZzQG1zbi5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359218"><p>昨天体温计找了半天没找到。。。Z2l2ZW5sb3ZzQG1zbi5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359218">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359218" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lpk8848yahooo</span>
+        <span>#7</span>
+        <span>2026/12/05 15:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/givebest" target="_blank" rel="noopener noreferrer">givebest</a>  #6 太真实了，上次疫情找体温计的时候翻个两个屋的抽屉（连我演示动图里药箱第一个放的都是体温计😂）。永久解锁兑换链接已经发到你邮箱啦，注意查收～</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359234"><p>@<a href="/member/givebest" target="_blank" rel="noopener noreferrer">givebest</a>  #6 太真实了，上次疫情找体温计的时候翻个两个屋的抽屉（连我演示动图里药箱第一个放的都是体温计😂）。永久解锁兑换链接已经发到你邮箱啦，注意查收～</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359234">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359234" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ffalex</span>
+        <span>#8</span>
+        <span>2026/12/05 15:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>来了来了：bmllcmlza3lAZ21haWwuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359237"><p>来了来了：bmllcmlza3lAZ21haWwuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359237">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359237" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Dannn</span>
+        <span>#9</span>
+        <span>2026/12/05 15:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>求一个码 aW4yMTEyNDA1MjBAZ21haWwuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359246"><p>求一个码 aW4yMTEyNDA1MjBAZ21haWwuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359246">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359246" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lockheart</span>
+        <span>#10</span>
+        <span>2026/12/05 15:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>参与一下<br />
+bG9ja2hlYXJ0QGR1Y2suY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359247"><p>参与一下<br />
+bG9ja2hlYXJ0QGR1Y2suY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359247">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359247" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">a747823727435</span>
+        <span>#11</span>
+        <span>2026/12/05 15:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>参与一下吧<br />
+NzQ3ODIzNzI3QHFxLmNvbQ==</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359267"><p>参与一下吧<br />
+NzQ3ODIzNzI3QHFxLmNvbQ==</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359267">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359267" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hancats</span>
+        <span>#12</span>
+        <span>2026/12/05 16:03</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>主要是一些小东西（创可贴，螺丝刀等）还有文件啥的，想用的时候就找不到了🤣 aGFuY2F0c0Bmb3htYWlsLmNvbQ==</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359285"><p>主要是一些小东西（创可贴，螺丝刀等）还有文件啥的，想用的时候就找不到了🤣 aGFuY2F0c0Bmb3htYWlsLmNvbQ==</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359285">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359285" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">monphey</span>
+        <span>#13</span>
+        <span>2026/12/05 16:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>2.5D 风格看起来很不错，之前用的是 homebox，但用起来总感觉差一些</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359290"><p>2.5D 风格看起来很不错，之前用的是 homebox，但用起来总感觉差一些</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359290">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359290" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Aixtuz</span>
+        <span>#14</span>
+        <span>2026/12/05 16:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>YWl4dHV6QGdtYWlsLmNvbQ==<br />
+最不容易找到的，当然是很久没穿的过季衣服了。<br />
+知道它就在这间屋子里，但就是忘了具体在哪里。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359321"><p>YWl4dHV6QGdtYWlsLmNvbQ==<br />
+最不容易找到的，当然是很久没穿的过季衣服了。<br />
+知道它就在这间屋子里，但就是忘了具体在哪里。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359321">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359321" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wagag</span>
+        <span>#15</span>
+        <span>2026/12/05 16:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p><a href="https://user35278.na.imgto.link/public/20261205/0f5b5a1bc8ca7c152794b909-img-4390.avif" target="_blank" rel="noopener noreferrer">https://user35278.na.imgto.link/public/20261205/0f5b5a1bc8ca7c152794b909-img-4390.avif</a></p>
+<p>看了一下软件做的很有新意，之前类似的都是只能记录过期时间。这个包圆了。发现一个 ui 显示小 bug。希望早点上国区。eHU2MDI3MTVAZ21haWwuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359322"><p><a href="https://user35278.na.imgto.link/public/20261205/0f5b5a1bc8ca7c152794b909-img-4390.avif" target="_blank" rel="noopener noreferrer">https://user35278.na.imgto.link/public/20261205/0f5b5a1bc8ca7c152794b909-img-4390.avif</a></p>
+<p>看了一下软件做的很有新意，之前类似的都是只能记录过期时间。这个包圆了。发现一个 ui 显示小 bug。希望早点上国区。eHU2MDI3MTVAZ21haWwuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359322">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359322" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">oyun</span>
+        <span>#16</span>
+        <span>2026/12/05 16:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>感觉多空间功能入口有点不太明显，也没有介绍<br />
+aGlhb3l1bkBvdXRsb29rLmNvbQ==</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359355"><p>感觉多空间功能入口有点不太明显，也没有介绍<br />
+aGlhb3l1bkBvdXRsb29rLmNvbQ==</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359355">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359355" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">givebest</span>
+        <span>#17</span>
+        <span>2026/12/05 19:47</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/lpk8848yahooo" target="_blank" rel="noopener noreferrer">lpk8848yahooo</a> 😄，谢谢。兑换了，恢复购买提示没有记录。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359620"><p>@<a href="/member/lpk8848yahooo" target="_blank" rel="noopener noreferrer">lpk8848yahooo</a> 😄，谢谢。兑换了，恢复购买提示没有记录。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359620">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359620" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hoor</span>
+        <span>#18</span>
+        <span>2026/12/05 20:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这个小玩意有点意思啊</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359646"><p>这个小玩意有点意思啊</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359646">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359646" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lpk8848yahooo</span>
+        <span>#19</span>
+        <span>2026/12/05 22:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/givebest" target="_blank" rel="noopener noreferrer">givebest</a>  #17 hi，麻烦看下是不是兑换完又切回国区号了？恢复购买认的是当前 App Store 登录的那个外区 ID，确认在同一个号上，杀掉 App 重开再点一次试试。要是同一个号还是不行跟我说声，我排查下再补个码给你～</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359799"><p>@<a href="/member/givebest" target="_blank" rel="noopener noreferrer">givebest</a>  #17 hi，麻烦看下是不是兑换完又切回国区号了？恢复购买认的是当前 App Store 登录的那个外区 ID，确认在同一个号上，杀掉 App 重开再点一次试试。要是同一个号还是不行跟我说声，我排查下再补个码给你～</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359799">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359799" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lpk8848yahooo</span>
+        <span>#20</span>
+        <span>2026/12/05 22:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/ffalex" target="_blank" rel="noopener noreferrer">ffalex</a> #8 @<a href="/member/Dannn" target="_blank" rel="noopener noreferrer">Dannn</a> #9 @<a href="/member/lockheart" target="_blank" rel="noopener noreferrer">lockheart</a> #10 @<a href="/member/a747823727435" target="_blank" rel="noopener noreferrer">a747823727435</a> #11 码都发邮箱啦，注意查收（没看到的话瞄一眼垃圾箱）～<br />
+@<a href="/member/hancats" target="_blank" rel="noopener noreferrer">hancats</a> #12 希望这个 app 能对你有所帮助😂 码已发邮箱。<br />
+@<a href="/member/monphey" target="_blank" rel="noopener noreferrer">monphey</a> #13 谢谢捧场！Homebox 偏表单资产管理，我这个想做得更像翻手帐找东西。要码的话留个邮箱我发你～<br />
+@<a href="/member/Aixtuz" target="_blank" rel="noopener noreferrer">Aixtuz</a> #14 换季衣服真是重灾区，知道在屋里就是想不起来塞哪个箱子了，码已发邮箱！<br />
+@<a href="/member/wagag" target="_blank" rel="noopener noreferrer">wagag</a> #15 感谢截图，待放托盘展开时和底部提示字重叠那个一眼看到了，下个小版本马上修。国区也在走个人 ICP 备案了，下来就同步上，码已发邮箱。<br />
+@<a href="/member/oyun" target="_blank" rel="noopener noreferrer">oyun</a> #16 说得对，「我的家」上面那行「多空间」长得太像普通日期文字了，下版把按钮样式和引导改明显点，码已发邮箱～</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18359813"><p>@<a href="/member/ffalex" target="_blank" rel="noopener noreferrer">ffalex</a> #8 @<a href="/member/Dannn" target="_blank" rel="noopener noreferrer">Dannn</a> #9 @<a href="/member/lockheart" target="_blank" rel="noopener noreferrer">lockheart</a> #10 @<a href="/member/a747823727435" target="_blank" rel="noopener noreferrer">a747823727435</a> #11 码都发邮箱啦，注意查收（没看到的话瞄一眼垃圾箱）～<br />
+@<a href="/member/hancats" target="_blank" rel="noopener noreferrer">hancats</a> #12 希望这个 app 能对你有所帮助😂 码已发邮箱。<br />
+@<a href="/member/monphey" target="_blank" rel="noopener noreferrer">monphey</a> #13 谢谢捧场！Homebox 偏表单资产管理，我这个想做得更像翻手帐找东西。要码的话留个邮箱我发你～<br />
+@<a href="/member/Aixtuz" target="_blank" rel="noopener noreferrer">Aixtuz</a> #14 换季衣服真是重灾区，知道在屋里就是想不起来塞哪个箱子了，码已发邮箱！<br />
+@<a href="/member/wagag" target="_blank" rel="noopener noreferrer">wagag</a> #15 感谢截图，待放托盘展开时和底部提示字重叠那个一眼看到了，下个小版本马上修。国区也在走个人 ICP 备案了，下来就同步上，码已发邮箱。<br />
+@<a href="/member/oyun" target="_blank" rel="noopener noreferrer">oyun</a> #16 说得对，「我的家」上面那行「多空间」长得太像普通日期文字了，下版把按钮样式和引导改明显点，码已发邮箱～</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18359813">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262387#reply18359813" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
