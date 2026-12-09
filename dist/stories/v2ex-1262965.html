@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>为了放心下楼摸鱼，我做了一个 macOS 离席锁屏小工具 Slipout：锁屏不黑屏 + 支持展示 Claude Code / Codex / Gemini 工作进度（送 20 个激活码） | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-08/">返回日报</a>
+      <div class="source-chip">V2EX #1</div>
+      <h1>为了放心下楼摸鱼，我做了一个 macOS 离席锁屏小工具 Slipout：锁屏不黑屏 + 支持展示 Claude Code / Codex / Gemini 工作进度（送 20 个激活码）</h1>
+      <p class="original-title">为了放心下楼摸鱼，我做了一个 macOS 离席锁屏小工具 Slipout：锁屏不黑屏 + 支持展示 Claude Code / Codex / Gemini 工作进度（送 20 个激活码）</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 cokeaz</span>
+        <span>热度 65</span>
+        <span>回复 65</span>
+        <span>2026/12/08 10:06</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1262965" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1262965.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>刚上班那会儿还不理解，为什么公司的老同志每天都要下楼转几圈；现在人到中年自己也成了老同志，总算理解了——坐时间长了腰疼、背疼、颈椎不舒服、还有眼酸，就想下去透透气溜达一圈放松放松。</li><li>但长时间不在工位黑着一块大屏有时候不太好，直接把系统设成不息屏吧，人不在又怕别人误碰电脑或者瞄到微信和聊天窗口；再加上现在自己天天 vibe coding 跑任务，下楼前都要布置下任务，要防止系统自动休眠。</li></ul>
+      
+      <p class="reason">命中 4 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>刚上班那会儿还不理解，为什么公司的老同志每天都要下楼转几圈；现在人到中年自己也成了老同志，总算理解了——坐时间长了腰疼、背疼、颈椎不舒服、还有眼酸，就想下去透透气溜达一圈放松放松。</p>
+<p>但长时间不在工位黑着一块大屏有时候不太好，直接把系统设成不息屏吧，人不在又怕别人误碰电脑或者瞄到微信和聊天窗口；再加上现在自己天天 vibe coding 跑任务，下楼前都要布置下任务，要防止系统自动休眠。</p>
+<p>所以干脆自己用原生 SwiftUI 把这几件小事捏在了一起，做了 **<a href="https://slipout.app/zh/?ref=v2ex" target="_blank" rel="noopener noreferrer">Slipout（栖屏）</a>**：</p>
+<p>最开始功能很简单：防睡眠、磨砂/透明锁屏、隐私屏，再加上回工位按一下 Touch ID 秒解锁。后面自己天天重度用 Claude Code、Codex 跑任务，最近又换到了 Gemini（真香），经常让 Agent 在后台自己干活，我下楼接杯水或者透透气。干脆又把 AI 任务进度挂到了锁屏卡片上——回到工位老远瞄一眼屏幕上的胶囊状态，就知道它还在跑、跑完了，还是卡着等我拍板。后面计划和手机联动加一个状态通知、确认问题和审批的功能，这样下楼摸鱼、跑任务两不误。</p>
+<p></p>
+哪些时候用得上？
+<ul>
+<li><strong>下楼透气 / 接咖啡摸鱼</strong>　按 <code>⇧⌘L</code> 锁住键鼠触控板，屏幕不黑、任务不断，路过工位看着依然在正常干活，微信和私密窗口稳稳藏在磨砂毛玻璃后面。</li>
+<li><strong>等 Claude Code / Gemini / Cursor 跑长任务</strong>　通过本地 Hooks 或 MCP 自动把进度推到锁屏卡片上；遇到需要人工审批（Needs approval）会亮起醒目的橙色提示，不用解锁就能一眼看清。</li>
+<li><strong>给同事看屏幕又不想被乱点</strong>　把模糊度拉到 <code>0%</code> 就是「全透明只读锁屏」——图表、网页、终端日志随便看，但没人能趁机 <code>⌘-Tab</code> 切走你的窗口或乱滚鼠标。</li>
+<li><strong>本机跑构建 / 下载 / 本地服务防休眠</strong>　锁屏期间自动维持系统唤醒，回工位手指碰一下 Touch ID 瞬间恢复工作流，不用反复输长密码。</li>
+</ul>
+跟系统自带的 <code>⌃⌘Q</code> 锁屏有什么区别？
+<p>macOS 原生锁屏很快就会熄屏断流，而且会把所有运行画面彻底挡死。Slipout 走的是系统底层 <code>CGEventTap</code> 硬件输入拦截 + <code>IOPMAssertion</code> 电源防休眠：</p>
+<ul>
+<li><strong>可调节模糊度</strong>　支持从 <code>0%</code>（完全透明只读）到 <code>100%</code>（深度磨砂隐私遮挡），多显示器也能同步接管。</li>
+<li><strong>纯本地零上传</strong>　无账号体系，AI 状态通信只走本机 <code>127.0.0.1</code> / 本地 Socket，不录制画面、不收集任何遥测数据（基于 Swift 6 原生开发，安装包仅几 MB，内存占用极低）。</li>
+<li><strong>防卡死安全兜底</strong>　内置独立看门狗与紧急硬件解锁组合键，就算极端情况下出现异常也不会把你锁在系统外面。</li>
+</ul>
+安装、试用与价格
+<p>官网下载：**<a href="https://slipout.app/zh/?ref=v2ex" target="_blank" rel="noopener noreferrer">https://slipout.app/zh/?ref=v2ex</a>**</p>
+<p>习惯用 Homebrew 的朋友也可以一行命令直装：</p>
+<pre><code>brew install --cask ilymfa/tap/slipout
+</code></pre>
+<p>Slipout 提供 <strong>7 天全功能免费试用</strong>（无需绑卡），采用买断制：</p>
+<ul>
+<li><strong>个人版</strong>　US$9.99，最多可在 2 台 Mac 上使用</li>
+<li><strong>多设备版</strong>　US$19.99，最多可在 5 台 Mac 上使用</li>
+</ul>
+<p>另外给 V 友留了一个专属 5 折优惠码 **<code>V2EX50</code>**（个人版折后 <strong>US$4.99</strong>，支持微信支付）。如果用着觉得顺手、能帮你每天安心下楼溜达两圈，欢迎支持一杯咖啡钱 ☕</p>
+<p>第一次在 V 站发自己做的 Mac 小工具，不管大家平时用 Claude Code、Gemini 还是 Cursor，遇到任何 bug 或者有想加的联动场景，欢迎直接回帖拍砖。</p>
+
+<p>送 <strong>20 个永久激活码（10 个直接领 + 10 个留邮箱）</strong>：</p>
+<p>先放 10 个在下面方便直接体验，<strong>领到的老哥麻烦回帖报一下序号（比如“3 号已用”）</strong>，方便后面的朋友，感谢！如果下面 10 个都被领完了，<strong>前 10 位在评论区留下 Base64 邮箱的老哥，我再逐一手动发码</strong>，发完为止。</p>
+<ol>
+<li><code>SLIP-F5W4-E82K-AZR2</code></li>
+<li><code>SLIP-G9XN-KMNQ-PB2H</code></li>
+<li><code>SLIP-C5BF-G69Z-Z4GD</code></li>
+<li><code>SLIP-MCQF-89N6-A6Y6</code></li>
+<li><code>SLIP-LJEE-ZU7H-5NWZ</code></li>
+<li><code>SLIP-ZJSZ-FEJE-WKG8</code></li>
+<li><code>SLIP-T3P2-KJ26-5EJW</code></li>
+<li><code>SLIP-AN2E-XYYD-FQCY</code></li>
+<li><code>SLIP-3HB8-UNXL-V5RW</code></li>
+<li><code>SLIP-J3NU-H343-F43P</code></li>
+</ol>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>刚上班那会儿还不理解，为什么公司的老同志每天都要下楼转几圈；现在人到中年自己也成了老同志，总算理解了——坐时间长了腰疼、背疼、颈椎不舒服、还有眼酸，就想下去透透气溜达一圈放松放松。</p>
+<p>但长时间不在工位黑着一块大屏有时候不太好，直接把系统设成不息屏吧，人不在又怕别人误碰电脑或者瞄到微信和聊天窗口；再加上现在自己天天 vibe coding 跑任务，下楼前都要布置下任务，要防止系统自动休眠。</p>
+<p>所以干脆自己用原生 SwiftUI 把这几件小事捏在了一起，做了 **<a href="https://slipout.app/zh/?ref=v2ex" target="_blank" rel="noopener noreferrer">Slipout（栖屏）</a>**：</p>
+<p>最开始功能很简单：防睡眠、磨砂/透明锁屏、隐私屏，再加上回工位按一下 Touch ID 秒解锁。后面自己天天重度用 Claude Code、Codex 跑任务，最近又换到了 Gemini（真香），经常让 Agent 在后台自己干活，我下楼接杯水或者透透气。干脆又把 AI 任务进度挂到了锁屏卡片上——回到工位老远瞄一眼屏幕上的胶囊状态，就知道它还在跑、跑完了，还是卡着等我拍板。后面计划和手机联动加一个状态通知、确认问题和审批的功能，这样下楼摸鱼、跑任务两不误。</p>
+<p></p>
+哪些时候用得上？
+<ul>
+<li><strong>下楼透气 / 接咖啡摸鱼</strong>　按 <code>⇧⌘L</code> 锁住键鼠触控板，屏幕不黑、任务不断，路过工位看着依然在正常干活，微信和私密窗口稳稳藏在磨砂毛玻璃后面。</li>
+<li><strong>等 Claude Code / Gemini / Cursor 跑长任务</strong>　通过本地 Hooks 或 MCP 自动把进度推到锁屏卡片上；遇到需要人工审批（Needs approval）会亮起醒目的橙色提示，不用解锁就能一眼看清。</li>
+<li><strong>给同事看屏幕又不想被乱点</strong>　把模糊度拉到 <code>0%</code> 就是「全透明只读锁屏」——图表、网页、终端日志随便看，但没人能趁机 <code>⌘-Tab</code> 切走你的窗口或乱滚鼠标。</li>
+<li><strong>本机跑构建 / 下载 / 本地服务防休眠</strong>　锁屏期间自动维持系统唤醒，回工位手指碰一下 Touch ID 瞬间恢复工作流，不用反复输长密码。</li>
+</ul>
+跟系统自带的 <code>⌃⌘Q</code> 锁屏有什么区别？
+<p>macOS 原生锁屏很快就会熄屏断流，而且会把所有运行画面彻底挡死。Slipout 走的是系统底层 <code>CGEventTap</code> 硬件输入拦截 + <code>IOPMAssertion</code> 电源防休眠：</p>
+<ul>
+<li><strong>可调节模糊度</strong>　支持从 <code>0%</code>（完全透明只读）到 <code>100%</code>（深度磨砂隐私遮挡），多显示器也能同步接管。</li>
+<li><strong>纯本地零上传</strong>　无账号体系，AI 状态通信只走本机 <code>127.0.0.1</code> / 本地 Socket，不录制画面、不收集任何遥测数据（基于 Swift 6 原生开发，安装包仅几 MB，内存占用极低）。</li>
+<li><strong>防卡死安全兜底</strong>　内置独立看门狗与紧急硬件解锁组合键，就算极端情况下出现异常也不会把你锁在系统外面。</li>
+</ul>
+安装、试用与价格
+<p>官网下载：**<a href="https://slipout.app/zh/?ref=v2ex" target="_blank" rel="noopener noreferrer">https://slipout.app/zh/?ref=v2ex</a>**</p>
+<p>习惯用 Homebrew 的朋友也可以一行命令直装：</p>
+<pre><code>brew install --cask ilymfa/tap/slipout
+</code></pre>
+<p>Slipout 提供 <strong>7 天全功能免费试用</strong>（无需绑卡），采用买断制：</p>
+<ul>
+<li><strong>个人版</strong>　US$9.99，最多可在 2 台 Mac 上使用</li>
+<li><strong>多设备版</strong>　US$19.99，最多可在 5 台 Mac 上使用</li>
+</ul>
+<p>另外给 V 友留了一个专属 5 折优惠码 **<code>V2EX50</code>**（个人版折后 <strong>US$4.99</strong>，支持微信支付）。如果用着觉得顺手、能帮你每天安心下楼溜达两圈，欢迎支持一杯咖啡钱 ☕</p>
+<p>第一次在 V 站发自己做的 Mac 小工具，不管大家平时用 Claude Code、Gemini 还是 Cursor，遇到任何 bug 或者有想加的联动场景，欢迎直接回帖拍砖。</p>
+
+<p>送 <strong>20 个永久激活码（10 个直接领 + 10 个留邮箱）</strong>：</p>
+<p>先放 10 个在下面方便直接体验，<strong>领到的老哥麻烦回帖报一下序号（比如“3 号已用”）</strong>，方便后面的朋友，感谢！如果下面 10 个都被领完了，<strong>前 10 位在评论区留下 Base64 邮箱的老哥，我再逐一手动发码</strong>，发完为止。</p>
+<ol>
+<li><code>SLIP-F5W4-E82K-AZR2</code></li>
+<li><code>SLIP-G9XN-KMNQ-PB2H</code></li>
+<li><code>SLIP-C5BF-G69Z-Z4GD</code></li>
+<li><code>SLIP-MCQF-89N6-A6Y6</code></li>
+<li><code>SLIP-LJEE-ZU7H-5NWZ</code></li>
+<li><code>SLIP-ZJSZ-FEJE-WKG8</code></li>
+<li><code>SLIP-T3P2-KJ26-5EJW</code></li>
+<li><code>SLIP-AN2E-XYYD-FQCY</code></li>
+<li><code>SLIP-3HB8-UNXL-V5RW</code></li>
+<li><code>SLIP-J3NU-H343-F43P</code></li>
+</ol>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">fengci</span>
+        <span>#1</span>
+        <span>2026/12/08 10:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>9 号已用</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365768"><p>9 号已用</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365768">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365768" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">DeliMG</span>
+        <span>#2</span>
+        <span>2026/12/08 10:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>5 已经使用。谢谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365769"><p>5 已经使用。谢谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365769">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365769" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">CalledKingsley</span>
+        <span>#3</span>
+        <span>2026/12/08 10:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>Y2FsbF9raW5nc2xleUAxNjMuY29t<br />
+求一个，mac 在家里，晚上才能使用激活，感谢 op！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365783"><p>Y2FsbF9raW5nc2xleUAxNjMuY29t<br />
+求一个，mac 在家里，晚上才能使用激活，感谢 op！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365783">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365783" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hyruleboss</span>
+        <span>#4</span>
+        <span>2026/12/08 10:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>7 已经使用谢谢 OP😁</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365795"><p>7 已经使用谢谢 OP😁</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365795">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365795" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">kevinmissu</span>
+        <span>#5</span>
+        <span>2026/12/08 10:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>3 已经使用</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365812"><p>3 已经使用</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365812">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365812" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cokeaz</span>
+        <span>#6</span>
+        <span>2026/12/08 10:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/CalledKingsley" target="_blank" rel="noopener noreferrer">CalledKingsley</a> 已发 用着有问题随时喊我！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365868"><p>@<a href="/member/CalledKingsley" target="_blank" rel="noopener noreferrer">CalledKingsley</a> 已发 用着有问题随时喊我！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365868">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365868" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ffalex</span>
+        <span>#7</span>
+        <span>2026/12/08 10:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>有意思啊，求一个，电脑没在身边：bmllcmlza3lAZ21haWwuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365889"><p>有意思啊，求一个，电脑没在身边：bmllcmlza3lAZ21haWwuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365889">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365889" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">niuniu69</span>
+        <span>#8</span>
+        <span>2026/12/08 10:28</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>bmFmaXlpejYxMUBnbWFpbC5jb20=<br />
+正好需要,谢谢大佬</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365894"><p>bmFmaXlpejYxMUBnbWFpbC5jb20=<br />
+正好需要,谢谢大佬</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365894">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365894" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">sssunxw</span>
+        <span>#9</span>
+        <span>2026/12/08 10:29</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>6 已经使用</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365897"><p>6 已经使用</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365897">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365897" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zeww</span>
+        <span>#10</span>
+        <span>2026/12/08 10:29</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>2 号已用 感谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365902"><p>2 号已用 感谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365902">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365902" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">itart</span>
+        <span>#11</span>
+        <span>2026/12/08 10:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>NzUzMDA1NTEyQHFxLmNvbQ==<br />
+求一个，感谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365913"><p>NzUzMDA1NTEyQHFxLmNvbQ==<br />
+求一个，感谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365913">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365913" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">czy8187888</span>
+        <span>#12</span>
+        <span>2026/12/08 10:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>求一个，Y3p5ODE4N0BnbWFpbC5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365933"><p>求一个，Y3p5ODE4N0BnbWFpbC5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365933">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365933" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zgqiu</span>
+        <span>#13</span>
+        <span>2026/12/08 10:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>cWl1emhpZ3VvMTk5NEBnbWFpbC5jb20=<br />
+感谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365934"><p>cWl1emhpZ3VvMTk5NEBnbWFpbC5jb20=<br />
+感谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365934">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365934" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cokeaz</span>
+        <span>#14</span>
+        <span>2026/12/08 10:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/ffalex" target="_blank" rel="noopener noreferrer">ffalex</a> 已发 欢迎吐槽</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365948"><p>@<a href="/member/ffalex" target="_blank" rel="noopener noreferrer">ffalex</a> 已发 欢迎吐槽</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365948">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365948" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cokeaz</span>
+        <span>#15</span>
+        <span>2026/12/08 10:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/niuniu69" target="_blank" rel="noopener noreferrer">niuniu69</a> 已发 用着有问题随时喊我！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365951"><p>@<a href="/member/niuniu69" target="_blank" rel="noopener noreferrer">niuniu69</a> 已发 用着有问题随时喊我！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365951">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365951" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cokeaz</span>
+        <span>#16</span>
+        <span>2026/12/08 10:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/itart" target="_blank" rel="noopener noreferrer">itart</a> 已发</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18365954"><p>@<a href="/member/itart" target="_blank" rel="noopener noreferrer">itart</a> 已发</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18365954">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18365954" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cokeaz</span>
+        <span>#17</span>
+        <span>2026/12/08 10:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/czy8187888" target="_blank" rel="noopener noreferrer">czy8187888</a> @<a href="/member/zgqiu" target="_blank" rel="noopener noreferrer">zgqiu</a> 都发到各位邮箱啦，注意查收！</p>
+<p>顺便同步下进度：按楼里报号看，主楼 1、4、8、10 号目前还没人认领（不确定有没有被悄悄领走，Mac 在手边的老哥可以先试试）；<br />
+留邮箱的预留码还剩 4 个，方便电脑不在身边的老哥</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18366008"><p>@<a href="/member/czy8187888" target="_blank" rel="noopener noreferrer">czy8187888</a> @<a href="/member/zgqiu" target="_blank" rel="noopener noreferrer">zgqiu</a> 都发到各位邮箱啦，注意查收！</p>
+<p>顺便同步下进度：按楼里报号看，主楼 1、4、8、10 号目前还没人认领（不确定有没有被悄悄领走，Mac 在手边的老哥可以先试试）；<br />
+留邮箱的预留码还剩 4 个，方便电脑不在身边的老哥</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18366008">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18366008" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">gptzh2333</span>
+        <span>#18</span>
+        <span>2026/12/08 10:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>MjI3MDQzNDQ1OUBxcS5jb20= 感谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18366032"><p>MjI3MDQzNDQ1OUBxcS5jb20= 感谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18366032">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18366032" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">oliverlin96</span>
+        <span>#19</span>
+        <span>2026/12/08 10:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>MTE0OTM2NTkwOEBxcS5jb20= 谢谢大佬</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18366040"><p>MTE0OTM2NTkwOEBxcS5jb20= 谢谢大佬</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18366040">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18366040" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">FawkesV</span>
+        <span>#20</span>
+        <span>2026/12/08 10:57</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>a2UuZmF3a2VzQGdtYWlsLmNvbQ==   谢谢老哥</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18366100"><p>a2UuZmF3a2VzQGdtYWlsLmNvbQ==   谢谢老哥</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18366100">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1262965#reply18366100" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
