@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>有关 HashiCorp CI 系统的安全更新 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-09/">返回日报</a>
+      <div class="source-chip">Hacker News #10</div>
+      <h1>有关 HashiCorp CI 系统的安全更新</h1>
+      <p class="original-title">Security Update Regarding HashiCorp CI Systems</p>
+      <div class="meta-line">
+        <span>科技产品</span>
+        <span>作者 Arqu</span>
+        <span>热度 791</span>
+        <span>回复 338</span>
+        <span>2026/12/08 20:57</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50807594" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50807594.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>Bulletin ID: HCSEC-2026-64 Publication Date: December 7, 2026 Updated Date: December 9, 2026</li><li>December 9, 2026 (16:13 UTC) HashiCorp has identified unauthorized access within the HCP Terraform environment (previously known as Terraform Cloud, Terraform SaaS). An investigation is underway in accordance with our established incident response process and steps have been taken to contain the activity, including suspending HCP Terraform services. Self-managed and on-premises products including Vault, Terraform, Packer, Boundary, Consul and Nomad are not impacted by the unauthorized access and out of scope. We have not identified any evidence of compromise to published community or enterprise product releases. Based on our investigation to date:</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">allanmacgregor</span>
+        
+        <span>2026/12/08 22:26</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">因此，这开始成为一种相当一致的趋势，几乎每隔一天，也许每周一次或两次，我们就会听到重大黑客攻击，无论是针对一家大公司、一家银行还是政府组织。那么在可预见的未来，这种情况会持续下去吗？对于这里的任何网络安全专家来说，我们在看什么？</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50808772">So this is starting to become a pretty consistent trend, almost every other day, maybe once or twice per week, we're hearing about a major hack, either on a large company, a bank, government organization. So is this gonna continue for the foreseeable future? For any of the cybersecurity experts on here, what are we looking at?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50808772">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50808772" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">smashandgrab</span>
+        
+        <span>2026/12/08 22:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">职业事件响应者。<p>令人沮丧的是，新型人工智能攻击并不是造成大多数数据泄露的原因。这是我们几十年来一直在警告 IE 的垃圾。及时更新补丁、CICD/软件链弱点、暴露的凭证被利用。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50808910">Career incident responder.<p>What’s frustrating is that the novel AI attacks aren’t what’s causing most of the breaches. It’s crap we’ve been warning about for decades IE. Keeping up with patches, CICD/software chain weaknesses, exposed credentials being exploited.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50808910">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50808910" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">maxrecursion</span>
+        
+        <span>2026/12/08 23:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">造成泄露的原因几乎总是 CICD 管道。本文没有说明具体原因，只是说是 CI 造成的，但从过去的 CI 漏洞（例如 Trivy）来看，导致黑客攻击的是从公共互联网上自动拉取软件库和映像。<p>黑客可以访问某处的一个存储库并推送恶意版本，然后每条自动从互联网上拉取这些版本的管道都会拉出恶意软件感染的版本，然后它运行至少会窃取凭据的恶意软件。</p><p>Trivy 漏洞像野火一样在由于自动拉动，不到一个小时。如果这是又一个从 Trivy 中衍生出来的黑客行为，该黑客行为到处窃取凭证，我不会感到惊讶。</p><p>解决方案很简单。将这些外部图像和软件托管在您自己的工件存储库中，例如 Nexus 或 Artifactory。您提取新版本并扫描它们，然后将它们上传到工件存储库，然后在内部提取它们。冲洗并重复。</p><p>您仍然可能会潜入恶意软件感染的版本，但每天多次自动直接从互联网提取和运行软件的几率会大大降低。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50809537">It has almost always been CICD pipelines that were the cause of the breach. This article didn't say the specific causes, just that it was because of CI, but going by past CI breaches such as Trivy, it is the automatic pulling of software libraries and images off the public Internet that cause the hack.<p>Hackers get access to one repo somewhere and push a malicious version, then every pipeline that automatically pulls those versions off the Internet pulls the malware infested version, and then it runs malware that at the least steals credentials.</p><p>The Trivy breach spread like wildfire in under an hour due to the automated pulling. I wouldn't be surprised if this is yet another hack that spun off that Trivy one that stole credentials all over the place.</p><p>The solution is simple. Host tese external images and software in your own artifact repository, like Nexus or Artifactory. You pull in new versions and scan them before uploading them to your artifact repository, and then pull them internally. Rinse and Repeat.</p><p>You could still get a malware infested version sneaking through, but the odds are drastically reduced from pulling and running software directly from the internet automatically multiple times a day.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50809537">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50809537" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">xp84</span>
+        
+        <span>2026/12/08 23:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">具有讽刺意味的是，保持安全的最佳建议是在最新软件可用时立即<i>停止</i>安装它。<p>这确实有道理，因为如果某个 npm 模块中存在 CVE，那么有人仍然必须以您为目标，而且它很可能只是一个 CSRF 事物，其适用性非常狭窄且影响较小，但如果您的 GitHub 操作自动拉入并执行恶意代码，它实际上保证了妥协。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50809674">Ironic if the best advice to stay safe is to <i>stop</i> installing the latest software as soon as it’s available.<p>Kinda does make sense though since if a CVE exists in some npm module someone still has to target you and it very likely is just a CSRF thing that would have very narrow applicability and low impact, but if your GitHub action pulls in and executes malicious code automatically, it virtually guarantees a compromise.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50809674">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50809674" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">0xfeba</span>
+        
+        <span>2026/12/09 00:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">主要的 js 生态系统包注册表现在有一个设置：<a href="https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age" target="_blank" rel="noopener noreferrer">https://docs.npmjs.com/cli/v11/using-npm/config#min-release-...</a></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50810598">The main js ecosystem package registries have a setting for this now: <a href="https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age" target="_blank" rel="noopener noreferrer">https://docs.npmjs.com/cli/v11/using-npm/config#min-release-...</a></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50810598">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50810598" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">omgwtfbyobbq</span>
+        
+        <span>2026/12/09 01:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">我觉得事情一直都是这样。不要运行最新版本，不要在可用的第一天更新你的软件包/发行版，等等......因为东西更有可能损坏。</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50811463">I feel like things have always been like this. Don't run the latest version, don't update your packages/distro the first day it's available, etc... because stuff is moderately more likely to break.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50811463">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50811463" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">preg_match</span>
+        
+        <span>2026/12/09 02:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">是的，老式的软件开发方法只是提供依赖项。我的公司仍然这样做，维护内部存储库并及时更新更新和补丁需要大量工作。但随后您就可以确切地知道您在内部环境、开发和生产中使用的所有内容的版本。如果您愿意，您可以有目的地保留一些内容，或者继续维护和修补已失效的库。</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50812677">Yes, the older-school method of software development was just vendoring your dependencies. My company still does this, and it’s a lot of work to maintain internal repos and keep up to date with updates and patches. But then you know exactly what version of everything you’re using on your internal environments, dev, and production. And you can purposefully hold stuff back, if you want, or continue to maintain and patch libraries that are dead.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50812677">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50812677" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hinkley</span>
+        
+        <span>2026/12/09 03:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">这是延迟与吞吐量的对比。每个人都读到“保持最新”并听到低延迟，而不是像新版本发布一样快速升级，这样你就不会落后，这就是吞吐量。如今，你希望所有事情都落后一周左右。<p>当然，像 Babel 这样的东西打破了这一点，因为它是由感染梅毒的猴子设计的，你必须拉取 60 个不同时发布的独立软件包的完全相同版本，否则你的构建就会停止，直到 8-12 小时内下一次 Artifactory 刷新。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813347">It’s latency versus throughput. Everyone reads “stay up to date” and hears low latency instead of upgrading as fast as new releases come out so you don’t fall behind, which is throughput. These days you want to be about a week behind on everything.<p>Of course things like Babel break that because it was designed by syphilitic monkeys, and you have to pull the exact same version of 60 separate packages which are not published simultaneously, or your builds are down until the next Artifactory refresh in 8-12 hours.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813347">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813347" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">esseph</span>
+        
+        <span>2026/12/09 02:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">现在，我们面临着另一面，如果不在数小时内修补，您很容易受到渴望您的人的攻击。</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50812067">Now we're on the flip side where not patching within hours leaves you vulnerable to someone thirst for you.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50812067">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50812067" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">gtowey</span>
+        
+        <span>2026/12/09 01:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">作为一个花费大量时间研究生产系统可靠性的人，这<i>始终</i>都是事实。<p>令人抓狂的是，管理层痴迷于指标来证明他们正在采取有关安全的措施。最终结果是“我们在所有 CVE 发布后 0.2 纳秒内修补了它们！”因为对于不知情的人来说，这听起来很棒。</p><p>没有衡量不升级的标准。没有衡量避免的安全事件数量的指标。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50811156">As someone who spends a lot of time working on the reliability of production systems, that has <i>always</i> been true.<p>What's maddening is that management is obsessed with metrics to prove they're doing something about security. Which ends up with things like "we patch all CVEs withing .2 nanoseconds of their publication!" Because it sounds great to the uninformed.</p><p>There is no metric for not upgrading. There is no metric for number of security incidents avoided.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50811156">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50811156" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hinkley</span>
+        
+        <span>2026/12/09 03:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">上次发生在我身上的时候，示例主要是 Linux CVE，而不是我们自己的二进制文件的包管理器。我和我的老板达成了一项协议，我设置了一个 cron 作业，每月构建几次基础镜像，这样一切都会自动升级。当我们下一次升级运行时的主要版本时，问题出现了，我必须开始生成基础映像的多个主要版本，直到我们完成旧版本的迁移。</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813470">The last time that happened to me, the examples were mostly Linux CVEs rather than package manager for our own binaries. My boss and I worked out an agreement where I set up a cron job to build our base images a couple times a month so everything auto upgraded. The wrinkle in that came when we next upgraded a major version of our runtime and I had to start producing multiple major versions of our base images until we had finished migrating off the old one.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813470">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813470" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">llama052</span>
+        
+        <span>2026/12/09 03:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">这太真实了。今天早上刚刚有人问我们是否可以同意对我们平台中的所有关键、高和中 CVE 采取 1 小时解决方案。内部、外部和范围都该死。<p>就我而言，感觉安全的炒作周期正在升温，因此不知情的人感觉更有权力要求愚蠢的事情。我想人工智能总体上在这方面做得很好。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813039">This is all too real. Just got asked this morning if we can agree to 1 hour resolution for all critical, high, and medium CVEs in our platform. Internal, external and scope be damned.<p>In my case it feels like the hype cycle for security is ramping up so the uninformed feel more empowered to demand stupid things. I guess AI in general has been great at that.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813039">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813039" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hinkley</span>
+        
+        <span>2026/12/09 03:47</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">将需求视为 XY 问题。他们要求在收到报告后一小时内部署一切。那不是你需要的。您需要的是能够在一小时内推送关键补丁。接下来的问题是发布 PR、运行完整的 CI 树以及部署所有受影响的软件需要多长时间。<p>这本身就是一项繁重的工作，但它也清除了大量的技术债务。如果董事会或至少一名副总裁愿意支付那么多技术债务工作，你就可以拿着这笔钱<i>运行</i>。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813529">Treat the requirement as an XY problem. They’re asking for everything to be deployed within an hour of a report. That’s not what you need. What you need is to be able to push a critical patch in an hour. Which is then a question of how long it takes you to publish a PR, run the full CI tree, and deploy all the affected software.<p>That itself is a lot of work, but it also clears a great deal of tech debt. If the board or at least a VP is willing to pay for that much tech debt work, you take that money and you <i>run</i>.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813529">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813529" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">AdamN</span>
+        
+        <span>2026/12/09 18:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">这是正确的方法 - 将柠檬变成柠檬水，并回应他们想要的东西是可行的，我们只需要资源来做到这一点（这将偿还大量技术债务）</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50820733">this is the right approach - turn lemons into lemonade and respond that what they want is doable we just need the resources to do it (which will then pay down alot of tech debt)</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50820733">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50820733" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">maccard</span>
+        
+        <span>2026/12/09 04:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">您忘记了“他们”是说应该一个小时的人。<p>他们需要的是在文档上有一个 SLA，表明他们对漏洞做出响应，这样就可以将责任转嫁给其他人。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50814206">You’re forgetting that “they” are the ones who are saying it should be an hour.<p>What _they_ need is to have an SLA on a document that says they respond to vulnerabilities, so that the buck can be passed on to someone else.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50814206">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50814206" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hinkley</span>
+        
+        <span>2026/12/09 11:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">如果您无法在一小时内完成 PR 并进行部署，那么其余的一切都不重要。因此，您需要解决这个问题<p>愚蠢的一点是，客户通常希望在听到问题后的一个小时内解决问题，这与发布 CVE 时不同。</p><p>“他们”在解决方案上花费的钱越多，他们就越会说服自己放弃该问题。因此，当你有任务的时候，你要做对团队和运维来说重要的部分，然后你就和其他人一起玩胆小鬼。如果他们没有表明找到其他更重要的鱼，那么你已经在那里工作了足够长的时间来寻找新工作。</p><p>有争取时间，也有争取时间。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50818162">If you can’t do a PR and deploy within an hour then none of the rest matters. So you need to work on that<p>The stupid bit is that the customer typically wants the problem fixed within an hour of when THEY hear of it which is different than when the CVE is published.</p><p>The more money “they” spend on the solution, the more they talk <i>themselves</i> out of it. So you do the part that matters to the team and OPs while you have a mandate, and you play chicken with the rest. If they give no indication of finding some other fish that’s more important to fry, then you’ve worked there long enough to look for a new job.</p><p>There’s playing for time, and there’s playing for time.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50818162">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50818162" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">llama052</span>
+        
+        <span>2026/12/09 16:03</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">并非每个安全 CVE 都是简单的 PR 和部署。有数以千计的系统级和相关 CVE 被标记为无法修复，或者维护人员对其严重性或意图进行了争论。这可能具有高度政治性，有时没有解决方案。如果您只是遵循严重性并盲目信任其评级方式，那么您实际上无法使您的环境 100% 无 CVE。</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50819891">Not every security CVE is a simple PR and deploy. There are thousands of system level and related CVEs that are labeled as won’t fix, or argued about severity or intention by the maintainers. It can be highly political and sometimes there is no solution. You realistically can’t make your environments 100% CVE free if you just go by severity and blind trust of how it’s rated.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50819891">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50819891" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">thephyber</span>
+        
+        <span>2026/12/09 03:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">这（延迟升级）只是“好建议”，因为我们假设其他人会在我们拉取之前检测到恶意软件。<p>我们对后人工智能网络安全的了解越深入，风险就越大，因为攻击速度令人难以置信，而且人工智能能够使用多步攻击。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813041">This (delaying the upgrade) is only "good advice" because we assume that somebody else will detect the malicious software before we pull.<p>The further we get into post-AI cybersecurity, the riskier this is because of the incredible speed of attacks and the ability for AI to use multi-step attacks.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813041">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813041" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hinkley</span>
+        
+        <span>2026/12/09 03:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">安全咨询公司有动机扫描最新版本以查找漏洞。他们也拥有蜜罐 CI 管道的资源。<p>因此，即使我们 100% 遵循相同的建议（这永远不会发生），生态系统中除了黑客和“我们”之外还有其他各方。</p><p>但是黑客会变得更加聪明，当我们所有人都这样做时，等待几天将无法继续工作。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50813609">Security consulting firms have an incentive to scan recent releases for exploits. They have the resources to honey pot CI pipelines as well.<p>So even if 100% of us followed the same advice, which would never happen, there are other parties in the ecosystem besides hackers and “us”.</p><p>But hackers are going to get smarter and waiting a few days won’t keep working when all of us do so.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50813609">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50813609" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">tcoff91</span>
+        
+        <span>2026/12/09 00:03</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">是的，有趣的是，现在你想要使用几乎最新的软件，但又不是最新的。<p>你还需要阻止对公共软件包存储库（如npmjs和yarnpkg）的访问，并通过jfrog之类的东西进行获取。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50810083">Yeah it's funny how now you want to be on ALMOST the latest software, but not quite the latest.<p>You also need to be blocking access to public package repos like npmjs and yarnpkg and fetching through something like jfrog instead.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50810083">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50810083" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
