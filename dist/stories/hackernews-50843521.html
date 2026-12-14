@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attention really is all you need | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-13/">返回日报</a>
+      <div class="source-chip">Hacker News #10</div>
+      <h1>Attention really is all you need</h1>
+      <p class="original-title">Attention really is all you need</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 nick007</span>
+        <span>热度 825</span>
+        <span>回复 292</span>
+        <span>2026/12/11 04:01</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50843521" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://nickalexander.org/attention-really-is-all-you-need.html" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50843521.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>November 2026 Focused human attention is the most powerful force in the world. It is also at an all-time low.</li><li>My generation has had the unique perspective of watching focused attention fall to its lowest point in known history while remembering what came before. Millennials grew up with a landline and a dial-up modem that tied up the line, and were handed the smartphone as young adults. We are both the control group and the experiment.</li></ul>
+      
+      <p class="reason">命中 2 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">keeda</span>
+        
+        <span>2026/12/11 07:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Cross-posting because relevant: We are in the Attention Age.<p>The Attention Age began shortly after the Information Age culminated in the Internet era, with ads becoming the currency of the web. We paid for free things on the `Net by watching ads -- i.e. with our attention. I guess that's why it's called <i>paying</i> attention ;-)</p><p>Google became one the most valuable companies in the world by capitalizing on our attention. Not only by selling ads, but if you look into the technical details behind their search dominance (look up NavBoost from the antitrust trial), also by tracking us across the entire Internet to (a) understand our interests and (b) glean what resources <i>we</i> found relevant, so they could improve their search rankings.</p><p>So they were mining our attention to improve their search results, and then monetizing our attention by showing us ads. With entirely honest admiration I must say, what an amazing business. "Attention is all you need" indeed! ;-)</p><p>And now, attention is the mechanism by which LLM's work so well, which means it is also the mechanism that is rapidly making <i>our</i> attention THE most critical commodity in the world. Because as lower-level tasks increasingly get automated away by agents, what matters is the higher-level goals we set for them. The biggest limitations are our imaginations... and severe compute constraints!</p><p>Thus, with nigh-infinite potential available at our fingertips but extremely limited capacity to actualize it, we must decide what really matters... by deciding what is worth paying attention to!</p><p>And this is why we're in the Attention Age. When we no longer need to pay attention, we will be in the Intelligence Age!</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50846413">Cross-posting because relevant: We are in the Attention Age.<p>The Attention Age began shortly after the Information Age culminated in the Internet era, with ads becoming the currency of the web. We paid for free things on the `Net by watching ads -- i.e. with our attention. I guess that's why it's called <i>paying</i> attention ;-)</p><p>Google became one the most valuable companies in the world by capitalizing on our attention. Not only by selling ads, but if you look into the technical details behind their search dominance (look up NavBoost from the antitrust trial), also by tracking us across the entire Internet to (a) understand our interests and (b) glean what resources <i>we</i> found relevant, so they could improve their search rankings.</p><p>So they were mining our attention to improve their search results, and then monetizing our attention by showing us ads. With entirely honest admiration I must say, what an amazing business. "Attention is all you need" indeed! ;-)</p><p>And now, attention is the mechanism by which LLM's work so well, which means it is also the mechanism that is rapidly making <i>our</i> attention THE most critical commodity in the world. Because as lower-level tasks increasingly get automated away by agents, what matters is the higher-level goals we set for them. The biggest limitations are our imaginations... and severe compute constraints!</p><p>Thus, with nigh-infinite potential available at our fingertips but extremely limited capacity to actualize it, we must decide what really matters... by deciding what is worth paying attention to!</p><p>And this is why we're in the Attention Age. When we no longer need to pay attention, we will be in the Intelligence Age!</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50846413">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50846413" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">vlovich123</span>
+        
+        <span>2026/12/11 10:01</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">What if the only commonality between human attention you’re describing in Google’s case and LLM is a superficial naming choice?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50847576">What if the only commonality between human attention you’re describing in Google’s case and LLM is a superficial naming choice?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50847576">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50847576" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">keeda</span>
+        
+        <span>2026/12/11 12:22</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It is a coincidence, which is why I called the LLM mechanism as the reason for its performance <i>and</i> our attention becoming much more critical. I'm just coining a catchy name for these times by playing up the coincidence!</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50848554">It is a coincidence, which is why I called the LLM mechanism as the reason for its performance <i>and</i> our attention becoming much more critical. I'm just coining a catchy name for these times by playing up the coincidence!</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50848554">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50848554" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">battery_staple_</span>
+        
+        <span>2026/12/12 03:00</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Alright; since no one else has, I'll be the lightning rod.<p>The attention mechanism is a statistical trick.  But what does the statistical trick do?  It tracks which parts of the high-dimensional space are relevant to the current thing being computed.  Attention is a _good word_ for that.</p><p>The similarity to human attention is not superficial _in its outcome_.  If you mean that the implementations are fundamentally different ... ok?  So what?  That's guaranteed and not interesting; the thing is running on computer chips.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50857470">Alright; since no one else has, I'll be the lightning rod.<p>The attention mechanism is a statistical trick.  But what does the statistical trick do?  It tracks which parts of the high-dimensional space are relevant to the current thing being computed.  Attention is a _good word_ for that.</p><p>The similarity to human attention is not superficial _in its outcome_.  If you mean that the implementations are fundamentally different ... ok?  So what?  That's guaranteed and not interesting; the thing is running on computer chips.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50857470">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50857470" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">pishpash</span>
+        
+        <span>2026/12/11 10:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Never stopped the faux technical press from breathlessly talking about it. "Quantum" was that in the last century, and "electric" the one before that.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50847975">Never stopped the faux technical press from breathlessly talking about it. "Quantum" was that in the last century, and "electric" the one before that.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50847975">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50847975" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">WorldMaker</span>
+        
+        <span>2026/12/12 04:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">"Neural networks" was also last century and then repopularized by LLMs this century. People think it is a strong analogy to biology, but it's more the "omegaverse" of computing, much more an analogy to "pop science prison/captivity studies" of neurons in petri dishes than to what neuroscience knew about brain chemistry last century much less what it knows today.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50858518">"Neural networks" was also last century and then repopularized by LLMs this century. People think it is a strong analogy to biology, but it's more the "omegaverse" of computing, much more an analogy to "pop science prison/captivity studies" of neurons in petri dishes than to what neuroscience knew about brain chemistry last century much less what it knows today.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50858518">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50858518" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">pj_mukh</span>
+        
+        <span>2026/12/11 13:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The algorithmic feed really is Tech's original sin. Its the exact time where everyone was exposed to a surgically design attention-grabber and quickly, the vibe turned against tech as the populace simultaneously got addicted but intuited that something was wrong.<p>What is everyone's best Deep Work practice hack?</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50849156">The algorithmic feed really is Tech's original sin. Its the exact time where everyone was exposed to a surgically design attention-grabber and quickly, the vibe turned against tech as the populace simultaneously got addicted but intuited that something was wrong.<p>What is everyone's best Deep Work practice hack?</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50849156">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50849156" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">microsoftedging</span>
+        
+        <span>2026/12/11 14:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'm growing increasingly enamoured by the idea of having a kale phone and a crack phone. I remember seeing a YouTube video a few years back-- the kale phone is always with you but only has messages, phone and whatever other essential apps you need (easily manageable through apple configurator or root/UAD), and the crack phone is where you keep social media etc.. and you keep it in some out of reach place.<p>If it's really essential people will communicate through the kale phone, or it's not urgent. I don't know how this translates into a working world where it's expected everyone is reachable by default though.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50849268">I'm growing increasingly enamoured by the idea of having a kale phone and a crack phone. I remember seeing a YouTube video a few years back-- the kale phone is always with you but only has messages, phone and whatever other essential apps you need (easily manageable through apple configurator or root/UAD), and the crack phone is where you keep social media etc.. and you keep it in some out of reach place.<p>If it's really essential people will communicate through the kale phone, or it's not urgent. I don't know how this translates into a working world where it's expected everyone is reachable by default though.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50849268">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50849268" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">pegasus</span>
+        
+        <span>2026/12/12 01:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">We don't need to demonize social media (or even algorithmic feeds). After all we are willingly engaging with it at this very moment. There are some very pernicious aspects of it, driven by misaligned incentives, but it's a very useful tool for us and for society. When working right, it enables and amplify collective intelligence.<p>We just need to align those incentives and improve the tool so that it works for us, not for the monetary interests of third parties. It's as simple as that and it should be doable: we could build a social media substrate which is collectively managed and built upon.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50856178">We don't need to demonize social media (or even algorithmic feeds). After all we are willingly engaging with it at this very moment. There are some very pernicious aspects of it, driven by misaligned incentives, but it's a very useful tool for us and for society. When working right, it enables and amplify collective intelligence.<p>We just need to align those incentives and improve the tool so that it works for us, not for the monetary interests of third parties. It's as simple as that and it should be doable: we could build a social media substrate which is collectively managed and built upon.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50856178">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50856178" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Miraste</span>
+        
+        <span>2026/12/12 01:46</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I don't think it's clear-cut that any form of social media is more useful than it is harmful. If we look at attempts to build what you're suggesting (Mastodon, for example), they've still landed on "harmful".</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50856445">I don't think it's clear-cut that any form of social media is more useful than it is harmful. If we look at attempts to build what you're suggesting (Mastodon, for example), they've still landed on "harmful".</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50856445">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50856445" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">pj_mukh</span>
+        
+        <span>2026/12/11 14:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Love that idea. I don't have a separate phone but nudging towards it. There are also some crack-like activities that look like Kale. Slack/Teams being top of that list.<p>Considering extending it so the crack phone can only paired with a kale activity. So only browsing social media while walking on a treadmill or some such.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50849364">Love that idea. I don't have a separate phone but nudging towards it. There are also some crack-like activities that look like Kale. Slack/Teams being top of that list.<p>Considering extending it so the crack phone can only paired with a kale activity. So only browsing social media while walking on a treadmill or some such.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50849364">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50849364" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">UnreachableCode</span>
+        
+        <span>2026/12/11 18:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'm not affiliated at all, but would like to give <a href="https://dumbermini.com/" target="_blank" rel="noopener noreferrer">https://dumbermini.com/</a> a plug here. I've ordered mine and expecting it to arrive in March.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50851146">I'm not affiliated at all, but would like to give <a href="https://dumbermini.com/" target="_blank" rel="noopener noreferrer">https://dumbermini.com/</a> a plug here. I've ordered mine and expecting it to arrive in March.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50851146">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50851146" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">__fst__</span>
+        
+        <span>2026/12/12 00:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This looks like a great phone I could consider giving to my kids to be reachable and not socially isolated from their friends but without all that other crack stuff.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50855041">This looks like a great phone I could consider giving to my kids to be reachable and not socially isolated from their friends but without all that other crack stuff.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50855041">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50855041" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">busssard</span>
+        
+        <span>2026/12/11 20:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">i just have a nokia 800, it lasts 3weeks on one charge, and has 4g internet and can even produce a hotspot for your crackphone</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50851854">i just have a nokia 800, it lasts 3weeks on one charge, and has 4g internet and can even produce a hotspot for your crackphone</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50851854">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50851854" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">lwn</span>
+        
+        <span>2026/12/11 22:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The Dutch word "kale" (inflected from kaal) translates to English as bald, bare, barren, or plain/basic. So in Dutch, "kale phone" quite literally means a bare-bones, stripped-down phone.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50853487">The Dutch word "kale" (inflected from kaal) translates to English as bald, bare, barren, or plain/basic. So in Dutch, "kale phone" quite literally means a bare-bones, stripped-down phone.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50853487">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50853487" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dTal</span>
+        
+        <span>2026/12/11 20:41</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Possibly silly question: why do crack at all?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50852124">Possibly silly question: why do crack at all?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50852124">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50852124" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">pegasus</span>
+        
+        <span>2026/12/12 01:47</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Not silly at all. If it would indeed be wholly and inherently unhealthy, we wouldn't want to have access it at all, jut like crack.<p>We don't need to demonize social media (or even algorithmic feeds). After all we are willingly engaging with it at this very moment. There are some very pernicious aspects of it, driven by misaligned incentives, but it's a very useful tool for us and for society. When working right, it enables and amplify collective intelligence.</p><p>We just need to align those incentives and improve the tool so that it works for us, not for the monetary interests of third parties. It's as simple as that and it should be doable: we could build a social media substrate which is collectively managed and built upon.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50856468">Not silly at all. If it would indeed be wholly and inherently unhealthy, we wouldn't want to have access it at all, jut like crack.<p>We don't need to demonize social media (or even algorithmic feeds). After all we are willingly engaging with it at this very moment. There are some very pernicious aspects of it, driven by misaligned incentives, but it's a very useful tool for us and for society. When working right, it enables and amplify collective intelligence.</p><p>We just need to align those incentives and improve the tool so that it works for us, not for the monetary interests of third parties. It's as simple as that and it should be doable: we could build a social media substrate which is collectively managed and built upon.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50856468">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50856468" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dTal</span>
+        
+        <span>2026/12/12 20:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Oh I think we do absolutely need to demonize algorithmic feeds. The trillion dollar question: who controls the algorithm? Is it neutral? And how do we know?<p>It's like saying the problem with dictatorships is bad dictators. It's "driven by misaligned incentives" because of the nature of the thing. Someone else is controlling you on a deep level.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50865020">Oh I think we do absolutely need to demonize algorithmic feeds. The trillion dollar question: who controls the algorithm? Is it neutral? And how do we know?<p>It's like saying the problem with dictatorships is bad dictators. It's "driven by misaligned incentives" because of the nature of the thing. Someone else is controlling you on a deep level.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50865020">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50865020" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">selimthegrim</span>
+        
+        <span>2026/12/12 01:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">uh the crack phone is for dealing it so $$$</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50856007">uh the crack phone is for dealing it so $$$</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50856007">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50856007" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">smath</span>
+        
+        <span>2026/12/11 23:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Set an ambitious task time box — like finishing something in 2 hours (should be hard to fit in that little time otherwise mind gets distracted).<p>Keep phone away in a different room or in backpack when in the office.</p><p>Close it minimize browser.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50854634">Set an ambitious task time box — like finishing something in 2 hours (should be hard to fit in that little time otherwise mind gets distracted).<p>Keep phone away in a different room or in backpack when in the office.</p><p>Close it minimize browser.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50854634">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50854634" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
