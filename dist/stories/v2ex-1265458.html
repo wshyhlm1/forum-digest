@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用 Rust、GPUI 写了一个 B 站桌面客户端 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-17/">返回日报</a>
+      <div class="source-chip">V2EX #1</div>
+      <h1>用 Rust、GPUI 写了一个 B 站桌面客户端</h1>
+      <p class="original-title">用 Rust、GPUI 写了一个 B 站桌面客户端</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 wenmou</span>
+        <span>热度 56</span>
+        <span>回复 56</span>
+        <span>2026/12/17 14:53</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1265458" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1265458.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>分享一个我开发的开源项目 GiliGili。</li><li>这是一个使用 Rust 和 GPUI 构建的第三方哔哩哔哩桌面客户端，支持 macOS、Windows 和 Linux。</li></ul>
+      
+      <p class="reason">命中 5 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>分享一个我开发的开源项目 GiliGili。</p>
+<p>这是一个使用 Rust 和 GPUI 构建的第三方哔哩哔哩桌面客户端，支持 macOS、Windows 和 Linux。</p>
+<p>希望在桌面端提供简洁、舒适、可自由定制的 B 站观看体验。</p>
+<p>目前已经支持：</p>
+<ul>
+<li>视频、番剧、直播、弹幕、字幕及画中画。</li>
+<li>多账号管理，可以分别指定推荐、搜索和观看记录使用的账号。</li>
+<li>自定义推荐过滤、关键词屏蔽和无痕播放。</li>
+<li>深浅色主题、自定义字体和界面布局。</li>
+</ul>
+<p>项目采用 MIT 协议开源，提供各平台预编译安装包，欢迎体验和反馈。</p>
+<p>项目地址：<a href="https://github.com/mengdehong/GiliGili" target="_blank" rel="noopener noreferrer">GitHub · 吉利吉利</a></p>
+<p></p>
+<p><strong>基准</strong>:</p>
+
+
+
+指标
+GiliGili
+哔哩哔哩官方
+PiliPlus
+Chrome 网页端
+
+
+
+
+版本
+0.1.18
+1.21.1.5307
+2.2.1+5655
+159.0.8154.59
+
+
+1080p 在线播放 · CPU（%）
+8.52
+57.77
+22.13
+17.76
+
+
+1080p 在线播放 · 内存（MB）
+215.16
+852.12
+462.01
+903.16
+
+
+4K 在线播放 · CPU（%）
+15.44
+65.06
+46.03
+40.39
+
+
+4K 在线播放 · 内存（MB）
+281.90
+983.39
+709.45
+1092.79
+
+
+首页静置 · CPU（%）
+0.00
+0.97
+0.00
+8.81
+
+
+首页静置 · 内存（MB）
+127.26
+460.68
+153.85
+546.06
+
+
+启动耗时（s）
+0.184
+0.766
+0.283
+0.577/0.913
+
+
+安装包（MB）
+22.38
+191.70
+54.23
+—
+
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>分享一个我开发的开源项目 GiliGili。</p>
+<p>这是一个使用 Rust 和 GPUI 构建的第三方哔哩哔哩桌面客户端，支持 macOS、Windows 和 Linux。</p>
+<p>希望在桌面端提供简洁、舒适、可自由定制的 B 站观看体验。</p>
+<p>目前已经支持：</p>
+<ul>
+<li>视频、番剧、直播、弹幕、字幕及画中画。</li>
+<li>多账号管理，可以分别指定推荐、搜索和观看记录使用的账号。</li>
+<li>自定义推荐过滤、关键词屏蔽和无痕播放。</li>
+<li>深浅色主题、自定义字体和界面布局。</li>
+</ul>
+<p>项目采用 MIT 协议开源，提供各平台预编译安装包，欢迎体验和反馈。</p>
+<p>项目地址：<a href="https://github.com/mengdehong/GiliGili" target="_blank" rel="noopener noreferrer">GitHub · GiliGili</a></p>
+<p></p>
+<p><strong>Benchmark</strong>:</p>
+
+
+
+指标
+GiliGili
+哔哩哔哩官方
+PiliPlus
+Chrome 网页端
+
+
+
+
+版本
+0.1.18
+1.21.1.5307
+2.2.1+5655
+159.0.8154.59
+
+
+1080p 在线播放 · CPU（%）
+8.52
+57.77
+22.13
+17.76
+
+
+1080p 在线播放 · 内存（MB）
+215.16
+852.12
+462.01
+903.16
+
+
+4K 在线播放 · CPU（%）
+15.44
+65.06
+46.03
+40.39
+
+
+4K 在线播放 · 内存（MB）
+281.90
+983.39
+709.45
+1092.79
+
+
+首页静置 · CPU（%）
+0.00
+0.97
+0.00
+8.81
+
+
+首页静置 · 内存（MB）
+127.26
+460.68
+153.85
+546.06
+
+
+启动耗时（s）
+0.184
+0.766
+0.283
+0.577/0.913
+
+
+安装包（MB）
+22.38
+191.70
+54.23
+—
+
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ricwangcom</span>
+        <span>#1</span>
+        <span>2026/12/17 15:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>bg 不错不错</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397639"><p>bg 不错不错</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397639">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397639" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#2</span>
+        <span>2026/12/17 15:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>欢迎任何反馈！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397654"><p>欢迎任何反馈！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397654">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397654" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">676529483</span>
+        <span>#3</span>
+        <span>2026/12/17 15:18</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>要是有安卓版本就好了，天天用平板手机看，平板的性能不行</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397679"><p>要是有安卓版本就好了，天天用平板手机看，平板的性能不行</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397679">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397679" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">erhsilence</span>
+        <span>#4</span>
+        <span>2026/12/17 15:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>弹幕的屏蔽词好像没有同步过来🤓</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397696"><p>弹幕的屏蔽词好像没有同步过来🤓</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397696">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397696" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#5</span>
+        <span>2026/12/17 15:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/676529483" target="_blank" rel="noopener noreferrer">676529483</a> 抱歉，GPUI 暂时不支持安卓端，后续会尝试其他路线</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397707"><p>@<a href="/member/676529483" target="_blank" rel="noopener noreferrer">676529483</a> 抱歉，GPUI 暂时不支持安卓端，后续会尝试其他路线</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397707">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397707" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#6</span>
+        <span>2026/12/17 15:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/erhsilence" target="_blank" rel="noopener noreferrer">erhsilence</a> 明天修复，感谢反馈</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397722"><p>@<a href="/member/erhsilence" target="_blank" rel="noopener noreferrer">erhsilence</a> 明天修复，感谢反馈</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397722">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397722" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">weiyunjun</span>
+        <span>#7</span>
+        <span>2026/12/17 15:28</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>又到了我最喜欢的给叔叔造轮子时间。千早爱音_大头.png</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397725"><p>又到了我最喜欢的给叔叔造轮子时间。千早爱音_大头.png</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397725">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397725" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wupeaking</span>
+        <span>#8</span>
+        <span>2026/12/17 15:29</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/wenmou" target="_blank" rel="noopener noreferrer">wenmou</a> 试一试长桥新出的 nsh  gpui-kit</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397730"><p>@<a href="/member/wenmou" target="_blank" rel="noopener noreferrer">wenmou</a> 试一试长桥新出的 nsh  gpui-kit</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397730">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397730" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#9</span>
+        <span>2026/12/17 15:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/wupeaking" target="_blank" rel="noopener noreferrer">wupeaking</a> 有在关注，之后会看看()</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397740"><p>@<a href="/member/wupeaking" target="_blank" rel="noopener noreferrer">wupeaking</a> 有在关注，之后会看看()</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397740">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397740" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ala2008</span>
+        <span>#10</span>
+        <span>2026/12/17 15:32</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>逆向 api 吗</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397747"><p>逆向 api 吗</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397747">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397747" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhenwang</span>
+        <span>#11</span>
+        <span>2026/12/17 15:34</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>rust 的，可以叫 rilirili 🐶</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397764"><p>rust 的，可以叫 rilirili 🐶</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397764">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397764" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">narmgalaxy</span>
+        <span>#12</span>
+        <span>2026/12/17 15:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>图呢？我想看看图。 哎哎，这个背景图想看一下呀。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397767"><p>图呢？我想看看图。 哎哎，这个背景图想看一下呀。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397767">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397767" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#13</span>
+        <span>2026/12/17 15:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/narmgalaxy" target="_blank" rel="noopener noreferrer">narmgalaxy</a> <a href="https://haowallpaper.com/homeViewLook/17484820641860992" target="_blank" rel="noopener noreferrer">https://haowallpaper.com/homeViewLook/17484820641860992</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397790"><p>@<a href="/member/narmgalaxy" target="_blank" rel="noopener noreferrer">narmgalaxy</a> <a href="https://haowallpaper.com/homeViewLook/17484820641860992" target="_blank" rel="noopener noreferrer">https://haowallpaper.com/homeViewLook/17484820641860992</a></p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397790">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397790" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">rick13</span>
+        <span>#14</span>
+        <span>2026/12/17 15:58</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>支持一个</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397864"><p>支持一个</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397864">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397864" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">fionasit007</span>
+        <span>#15</span>
+        <span>2026/12/17 16:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>请问有 tv 版的吗，现在电视上的都不行了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397894"><p>请问有 tv 版的吗，现在电视上的都不行了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397894">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397894" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wenmou</span>
+        <span>#16</span>
+        <span>2026/12/17 16:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/fionasit007" target="_blank" rel="noopener noreferrer">fionasit007</a> 抱歉，目前还没有 TV 版，短期没有精力开发</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397913"><p>@<a href="/member/fionasit007" target="_blank" rel="noopener noreferrer">fionasit007</a> 抱歉，目前还没有 TV 版，短期没有精力开发</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397913">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397913" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lieyan</span>
+        <span>#17</span>
+        <span>2026/12/17 16:10</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>厉害，我用 Rust+GPUI 写了个 winssh <a href="https://winssh.net" target="_blank" rel="noopener noreferrer">https://winssh.net</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397917"><p>厉害，我用 Rust+GPUI 写了个 winssh <a href="https://winssh.net" target="_blank" rel="noopener noreferrer">https://winssh.net</a></p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397917">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397917" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">datou</span>
+        <span>#18</span>
+        <span>2026/12/17 16:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>有集成空降助手之类的 sponsorblock 扩展吗？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397926"><p>有集成空降助手之类的 sponsorblock 扩展吗？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397926">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397926" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">pinylin</span>
+        <span>#19</span>
+        <span>2026/12/17 16:16</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>牛哇</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397952"><p>牛哇</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397952">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397952" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">tim9527</span>
+        <span>#20</span>
+        <span>2026/12/17 16:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这个壁纸社区有点东西</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18397975"><p>这个壁纸社区有点东西</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18397975">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265458#reply18397975" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

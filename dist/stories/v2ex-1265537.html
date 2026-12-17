@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人微信自动收款，终于跑通了！ | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-17/">返回日报</a>
+      <div class="source-chip">V2EX #4</div>
+      <h1>个人微信自动收款，终于跑通了！</h1>
+      <p class="original-title">个人微信自动收款，终于跑通了！</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 zhilin</span>
+        <span>热度 33</span>
+        <span>回复 33</span>
+        <span>2026/12/17 19:21</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1265537" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1265537.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>我因为拖欠银行的贷款，征信受损，无法注册公司，可是挣钱还债得先开一家公司，想开公司就得先把银行的钱还了……这就陷了死循环。 AI 时代来临后，开发网站变的非常容易，只要你有一个点子，三天就能让网站上线，我也开发了好几个网站，但这些网站都面临同一个问题：怎么收款？ 没有公司账户，申请不了微信支付接口，我只能把自己的微信个人收款码放到网站上，用户扫码付费后，我在手机上看到收款消息，就在网站后台手动给用户开通服务。 这样行是行，但问题是，我必须时刻盯着手机，一有收款消息，不管当时在干什么，都得连滚带爬地跑过来给用户开通服务，要说白天辛苦点就辛苦点吧，可是晚上睡觉时用户付费了怎么办？总不能觉也不睡了吧。 如何才能自动识别到这笔收款呢？ 花了半个月的时间，一点点摸索，一点点调试，终于研发出了一套工具，分为手机端和服务端，在手机上安装一个 APP，监听微信的收款消息，发现新收款后，APP 把这条数据传给服务器，服务器自动给用户开通服务，全程自动化，无需人工参与，从用户付款到开通服务，用时 2 秒左右，虽然没有微信官方支付接口的速度快，但也够用了。 我把这套工具用在了自己的网站上，完美实现微信个人收款码自动收款，这样不仅白天轻松了许多，晚上也能踏实睡觉了。 我需要这个工具，和我处境相同的人肯定也需要，所以我把这套工具规范化了，同时增加了对支付宝个人收款码的支持，做成了一个独立的安卓 APP 和服务器 API 接口，其他人如果想用这套工具，10 分钟就可以完成接入，不需要公司资质，谁都可以通过个人收款码让自己的网站自动收款。 愿大家通过这个工具早日还清债务，实现财务自由！ 个人微信/支付宝自动收款体验地址：https://zebrapay.cloud</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>我因为拖欠银行的贷款，征信受损，无法注册公司，可是挣钱还债得先开一家公司，想开公司就得先把银行的钱还了……这就陷了死循环。<br />
+AI 时代来临后，开发网站变的非常容易，只要你有一个点子，三天就能让网站上线，我也开发了好几个网站，但这些网站都面临同一个问题：怎么收款？<br />
+没有公司账户，申请不了微信支付接口，我只能把自己的微信个人收款码放到网站上，用户扫码付费后，我在手机上看到收款消息，就在网站后台手动给用户开通服务。<br />
+这样行是行，但问题是，我必须时刻盯着手机，一有收款消息，不管当时在干什么，都得连滚带爬地跑过来给用户开通服务，要说白天辛苦点就辛苦点吧，可是晚上睡觉时用户付费了怎么办？总不能觉也不睡了吧。<br />
+如何才能自动识别到这笔收款呢？<br />
+花了半个月的时间，一点点摸索，一点点调试，终于研发出了一套工具，分为手机端和服务端，在手机上安装一个 APP，监听微信的收款消息，发现新收款后，APP 把这条数据传给服务器，服务器自动给用户开通服务，全程自动化，无需人工参与，从用户付款到开通服务，用时 2 秒左右，虽然没有微信官方支付接口的速度快，但也够用了。<br />
+我把这套工具用在了自己的网站上，完美实现微信个人收款码自动收款，这样不仅白天轻松了许多，晚上也能踏实睡觉了。<br />
+我需要这个工具，和我处境相同的人肯定也需要，所以我把这套工具规范化了，同时增加了对支付宝个人收款码的支持，做成了一个独立的安卓 APP 和服务器 API 接口，其他人如果想用这套工具，10 分钟就可以完成接入，不需要公司资质，谁都可以通过个人收款码让自己的网站自动收款。<br />
+愿大家通过这个工具早日还清债务，实现财务自由！<br />
+个人微信/支付宝自动收款体验地址：<a href="https://zebrapay.cloud" target="_blank" rel="noopener noreferrer">https://zebrapay.cloud</a></p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>我因为拖欠银行的贷款，征信受损，无法注册公司，可是挣钱还债得先开一家公司，想开公司就得先把银行的钱还了……这就陷了死循环。<br />
+AI 时代来临后，开发网站变的非常容易，只要你有一个点子，三天就能让网站上线，我也开发了好几个网站，但这些网站都面临同一个问题：怎么收款？<br />
+没有公司账户，申请不了微信支付接口，我只能把自己的微信个人收款码放到网站上，用户扫码付费后，我在手机上看到收款消息，就在网站后台手动给用户开通服务。<br />
+这样行是行，但问题是，我必须时刻盯着手机，一有收款消息，不管当时在干什么，都得连滚带爬地跑过来给用户开通服务，要说白天辛苦点就辛苦点吧，可是晚上睡觉时用户付费了怎么办？总不能觉也不睡了吧。<br />
+如何才能自动识别到这笔收款呢？<br />
+花了半个月的时间，一点点摸索，一点点调试，终于研发出了一套工具，分为手机端和服务端，在手机上安装一个 APP，监听微信的收款消息，发现新收款后，APP 把这条数据传给服务器，服务器自动给用户开通服务，全程自动化，无需人工参与，从用户付款到开通服务，用时 2 秒左右，虽然没有微信官方支付接口的速度快，但也够用了。<br />
+我把这套工具用在了自己的网站上，完美实现微信个人收款码自动收款，这样不仅白天轻松了许多，晚上也能踏实睡觉了。<br />
+我需要这个工具，和我处境相同的人肯定也需要，所以我把这套工具规范化了，同时增加了对支付宝个人收款码的支持，做成了一个独立的安卓 APP 和服务器 API 接口，其他人如果想用这套工具，10 分钟就可以完成接入，不需要公司资质，谁都可以通过个人收款码让自己的网站自动收款。<br />
+愿大家通过这个工具早日还清债务，实现财务自由！<br />
+个人微信/支付宝自动收款体验地址：<a href="https://zebrapay.cloud" target="_blank" rel="noopener noreferrer">https://zebrapay.cloud</a></p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wfg</span>
+        <span>#1</span>
+        <span>2026/12/17 19:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>马先生和刘先生为什么长得一模一样</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398681"><p>马先生和刘先生为什么长得一模一样</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398681">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398681" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">yean</span>
+        <span>#2</span>
+        <span>2026/12/17 19:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>能刷自己的信用卡吗</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398682"><p>能刷自己的信用卡吗</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398682">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398682" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">jacketma</span>
+        <span>#3</span>
+        <span>2026/12/17 19:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>哇擦，营销都要先卖惨，太卷了吧😭</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398707"><p>哇擦，营销都要先卖惨，太卷了吧😭</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398707">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398707" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">chengran630</span>
+        <span>#4</span>
+        <span>2026/12/17 19:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这种收款  已经应用很久了，一般是 5 分钟内同一个金额作为区分<br />
+比如 都是 5 元的商品   用户 a 付款 5 元 b 用户付款 5.1<br />
+各种数卡的个人收款都是这个模式</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398724"><p>这种收款  已经应用很久了，一般是 5 分钟内同一个金额作为区分<br />
+比如 都是 5 元的商品   用户 a 付款 5 元 b 用户付款 5.1<br />
+各种数卡的个人收款都是这个模式</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398724">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398724" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#5</span>
+        <span>2026/12/17 19:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/jacketma" target="_blank" rel="noopener noreferrer">jacketma</a> 不是的，这确实是我自己的亲身经历。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398725"><p>@<a href="/member/jacketma" target="_blank" rel="noopener noreferrer">jacketma</a> 不是的，这确实是我自己的亲身经历。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398725">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398725" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#6</span>
+        <span>2026/12/17 19:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/chengran630" target="_blank" rel="noopener noreferrer">chengran630</a> 我的方案不需要区分金额，用户那边完全正常付款就可以</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398726"><p>@<a href="/member/chengran630" target="_blank" rel="noopener noreferrer">chengran630</a> 我的方案不需要区分金额，用户那边完全正常付款就可以</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398726">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398726" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Zephyr1996</span>
+        <span>#7</span>
+        <span>2026/12/17 20:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>h5 收款不是三方四方平台都能做吗</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398753"><p>h5 收款不是三方四方平台都能做吗</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398753">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398753" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#8</span>
+        <span>2026/12/17 20:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/Zephyr1996" target="_blank" rel="noopener noreferrer">Zephyr1996</a> 我不清楚那些，我的这套自动收款方案是我自己研究的</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398759"><p>@<a href="/member/Zephyr1996" target="_blank" rel="noopener noreferrer">Zephyr1996</a> 我不清楚那些，我的这套自动收款方案是我自己研究的</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398759">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398759" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lg106</span>
+        <span>#9</span>
+        <span>2026/12/17 20:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这样会封微信号的，以前我们封过很多</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398776"><p>这样会封微信号的，以前我们封过很多</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398776">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398776" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#10</span>
+        <span>2026/12/17 20:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/lg106" target="_blank" rel="noopener noreferrer">lg106</a> 如果你去了解下我的收款方法，就知道不会封号了，所有流程都是正常的。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398781"><p>@<a href="/member/lg106" target="_blank" rel="noopener noreferrer">lg106</a> 如果你去了解下我的收款方法，就知道不会封号了，所有流程都是正常的。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398781">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398781" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">fuxinya</span>
+        <span>#11</span>
+        <span>2026/12/17 20:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>你还是改到推广区吧，不然就举报</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398799"><p>你还是改到推广区吧，不然就举报</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398799">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398799" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">lisxour</span>
+        <span>#12</span>
+        <span>2026/12/17 21:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/zhilin" target="_blank" rel="noopener noreferrer">zhilin</a> #10 几年前玩剩的东西都吹起来了，首先个人收款码的另一个名字叫静态收款码，是线下使用的，如果你在线上全国各地飞来飞去的收款，你猜你账号会不会风控，你做这种东西连调研都不做的吗，你去 github 上面搜下个人收款看下有没有几百个？<a href="https://i.imgur.com/NIvxivj.png" target="_blank" rel="noopener noreferrer"></a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398823"><p>@<a href="/member/zhilin" target="_blank" rel="noopener noreferrer">zhilin</a> #10 几年前玩剩的东西都吹起来了，首先个人收款码的另一个名字叫静态收款码，是线下使用的，如果你在线上全国各地飞来飞去的收款，你猜你账号会不会风控，你做这种东西连调研都不做的吗，你去 github 上面搜下个人收款看下有没有几百个？<a href="https://i.imgur.com/NIvxivj.png" target="_blank" rel="noopener noreferrer"></a></p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398823">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398823" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">IMYin</span>
+        <span>#13</span>
+        <span>2026/12/17 21:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>折腾安卓监听个人收款码真是拿账号在赌风控，封一次微信全白干。真想低成本变现，压根没必要在国内卷这些灰产收款野路子，去 <a href="http://shipautopsy.com/zh-Hans" target="_blank" rel="noopener noreferrer">shipautopsy.com/zh-Hans</a> 翻翻海外 B2B 刚需小切口，直接接 Creem 这种正规 MoR 个人就能合法收美金和支付宝，省心一百倍。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398827"><p>折腾安卓监听个人收款码真是拿账号在赌风控，封一次微信全白干。真想低成本变现，压根没必要在国内卷这些灰产收款野路子，去 <a href="http://shipautopsy.com/zh-Hans" target="_blank" rel="noopener noreferrer">shipautopsy.com/zh-Hans</a> 翻翻海外 B2B 刚需小切口，直接接 Creem 这种正规 MoR 个人就能合法收美金和支付宝，省心一百倍。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398827">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398827" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">liKeYunKeji</span>
+        <span>#14</span>
+        <span>2026/12/17 21:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这种东西其实很多，我群里有一个做了一个：<a href="https://github.com/techhaha/mpay_v2/" target="_blank" rel="noopener noreferrer">https://github.com/techhaha/mpay_v2/</a>  很多稳定渠道，免挂方案都有。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398833"><p>这种东西其实很多，我群里有一个做了一个：<a href="https://github.com/techhaha/mpay_v2/" target="_blank" rel="noopener noreferrer">https://github.com/techhaha/mpay_v2/</a>  很多稳定渠道，免挂方案都有。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398833">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398833" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">opscoffeecn</span>
+        <span>#15</span>
+        <span>2026/12/17 21:14</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>之前写了个 APP，收款就是让大家加我微信，然后转账给我，我在后台处理，全人工，就这，没处理几个，就被微信风控了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398837"><p>之前写了个 APP，收款就是让大家加我微信，然后转账给我，我在后台处理，全人工，就这，没处理几个，就被微信风控了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398837">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398837" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">xiaolanger</span>
+        <span>#16</span>
+        <span>2026/12/17 21:17</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这不早就有了么？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398841"><p>这不早就有了么？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398841">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398841" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">KING754</span>
+        <span>#17</span>
+        <span>2026/12/17 21:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/zhilin" target="_blank" rel="noopener noreferrer">zhilin</a> 个人微信号，长期多次频繁收款，会被风控。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398847"><p>@<a href="/member/zhilin" target="_blank" rel="noopener noreferrer">zhilin</a> 个人微信号，长期多次频繁收款，会被风控。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398847">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398847" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#18</span>
+        <span>2026/12/17 21:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/lisxour" target="_blank" rel="noopener noreferrer">lisxour</a> 如果个人收款码不能接全国各地收款，那很多人在自己的开源的工具下挂打赏二维码收款，岂不是也要都被风控了吗？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398849"><p>@<a href="/member/lisxour" target="_blank" rel="noopener noreferrer">lisxour</a> 如果个人收款码不能接全国各地收款，那很多人在自己的开源的工具下挂打赏二维码收款，岂不是也要都被风控了吗？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398849">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398849" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">zhilin</span>
+        <span>#19</span>
+        <span>2026/12/17 21:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/KING754" target="_blank" rel="noopener noreferrer">KING754</a> 可以开经营收款码，这个码就是专门用来经营收款的。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398851"><p>@<a href="/member/KING754" target="_blank" rel="noopener noreferrer">KING754</a> 可以开经营收款码，这个码就是专门用来经营收款的。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398851">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398851" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">herozzm</span>
+        <span>#20</span>
+        <span>2026/12/17 21:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>去找个第四方支付就行了，多付点手续费而已</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18398858"><p>去找个第四方支付就行了，多付点手续费而已</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18398858">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265537#reply18398858" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
