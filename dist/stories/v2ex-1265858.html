@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NativeWarden，一个开源的跨平台 Bitwarden 原生桌面客户端 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-19/">返回日报</a>
+      <div class="source-chip">V2EX #1</div>
+      <h1>NativeWarden，一个开源的跨平台 Bitwarden 原生桌面客户端</h1>
+      <p class="original-title">NativeWarden，一个开源的跨平台 Bitwarden 原生桌面客户端</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 hronro</span>
+        <span>热度 40</span>
+        <span>回复 40</span>
+        <span>2026/12/19 10:25</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1265858" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1265858.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>NativeWarden 是一个开源的跨平台 Bitwarden 原生桌面客户端，兼容 Bitwarden 官方服务与自建 Vaultwarden，支持 Passkey 和 SSH Agent。</li><li>那么我们是怎么做到既要跨平台，又要真原生的呢？</li></ul>
+      
+      <p class="reason">命中 5 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>NativeWarden 是一个开源的跨平台 Bitwarden 原生桌面客户端，兼容 Bitwarden 官方服务与自建 Vaultwarden，支持 Passkey 和 SSH Agent。</p>
+<p>那么我们是怎么做到既要跨平台，又要真原生的呢？</p>
+<p>答案当然是用每个平台的原生技术栈分别写一遍啦（笑）。</p>
+<p>macOS 版用 Swift 和 AppKit，Windows 版用 C++ 和 WinUI 3。界面上也尽量贴合各自系统的设计规范，不强求所有平台长得一模一样；各平台共用的核心逻辑则统一用 Rust 实现。</p>
+<p>除了界面，我们也尽量接入了各平台的系统特性：macOS 上支持系统级 AutoFill，以及 Touch ID 和 Apple Watch 解锁；Windows 上则支持 Windows Hello 解锁。</p>
+<p>另外，我们也做了配套的浏览器扩展。以防你不知道，浏览器扩展往往是拖慢网页加载的元凶，装得越多越明显。Bitwarden 官方扩展基本相当于在浏览器里塞了一个全量客户端；而 NativeWarden 的扩展非常轻量，本身不负责解密密码库，只和本地桌面端通信，把解密交给原生客户端来做。根据我们的 benchmark，启用 NativeWarden 扩展后的页面加载速度与裸浏览器相比，差距基本在误差噪声之内；而官方扩展则会在一定程度上拖慢页面加载。</p>
+<p>应用还附带了 nw 命令行工具，方便接入终端工作流。</p>
+<p>项目地址：<a href="https://github.com/hronro/nativewarden" target="_blank" rel="noopener noreferrer">https://github.com/hronro/nativewarden</a></p>
+<p>顺便预告一下，Linux 支持也在计划中，稍后会发布。</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>NativeWarden 是一个开源的跨平台 Bitwarden 原生桌面客户端，兼容 Bitwarden 官方服务与自建 Vaultwarden，支持 Passkey 和 SSH Agent。</p>
+<p>那么我们是怎么做到既要跨平台，又要真原生的呢？</p>
+<p>答案当然是用每个平台的原生技术栈分别写一遍啦（笑）。</p>
+<p>macOS 版用 Swift 和 AppKit，Windows 版用 C++ 和 WinUI 3。界面上也尽量贴合各自系统的设计规范，不强求所有平台长得一模一样；各平台共用的核心逻辑则统一用 Rust 实现。</p>
+<p>除了界面，我们也尽量接入了各平台的系统特性：macOS 上支持系统级 AutoFill，以及 Touch ID 和 Apple Watch 解锁；Windows 上则支持 Windows Hello 解锁。</p>
+<p>另外，我们也做了配套的浏览器扩展。以防你不知道，浏览器扩展往往是拖慢网页加载的元凶，装得越多越明显。Bitwarden 官方扩展基本相当于在浏览器里塞了一个全量客户端；而 NativeWarden 的扩展非常轻量，本身不负责解密密码库，只和本地桌面端通信，把解密交给原生客户端来做。根据我们的 benchmark，启用 NativeWarden 扩展后的页面加载速度与裸浏览器相比，差距基本在误差噪声之内；而官方扩展则会在一定程度上拖慢页面加载。</p>
+<p>应用还附带了 nw 命令行工具，方便接入终端工作流。</p>
+<p>项目地址：<a href="https://github.com/hronro/nativewarden" target="_blank" rel="noopener noreferrer">https://github.com/hronro/nativewarden</a></p>
+<p>顺便预告一下，Linux 支持也在计划中，稍后会发布。</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">bigtan</span>
+        <span>#1</span>
+        <span>2026/12/19 10:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>真不错 我还打算用 gpui 直接搓个三端跨平台的那种，楼主已经上线了 官方那个客户端确实太臃肿了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402836"><p>真不错 我还打算用 gpui 直接搓个三端跨平台的那种，楼主已经上线了 官方那个客户端确实太臃肿了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402836">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402836" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">neoshui</span>
+        <span>#2</span>
+        <span>2026/12/19 11:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>目前，官方 linux 版本的客户端在这个不退出的情况下，会影响电脑的深度休眠:Bitwarden 使用了 Linux 内核的 memfd_secret 机制来保护内存中的保险库密钥。<br />
+只要 Bitwarden 运行并持有 memfd_secret 内存页，内核出于安全限制（防止密钥明文写入 swap 休眠镜像），会直接禁用深度休眠：/sys/power/disk 变为 [disabled]，CanHibernate 变为 na，合盖或执行休眠会被静默降级为普通挂起（suspend）。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402885"><p>目前，官方 linux 版本的客户端在这个不退出的情况下，会影响电脑的深度休眠:Bitwarden 使用了 Linux 内核的 memfd_secret 机制来保护内存中的保险库密钥。<br />
+只要 Bitwarden 运行并持有 memfd_secret 内存页，内核出于安全限制（防止密钥明文写入 swap 休眠镜像），会直接禁用深度休眠：/sys/power/disk 变为 [disabled]，CanHibernate 变为 na，合盖或执行休眠会被静默降级为普通挂起（suspend）。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402885">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402885" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">mooyo</span>
+        <span>#3</span>
+        <span>2026/12/19 11:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>艹,我刚搓了一个 macos 上的液态玻璃版</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402887"><p>艹,我刚搓了一个 macos 上的液态玻璃版</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402887">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402887" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">mooyo</span>
+        <span>#4</span>
+        <span>2026/12/19 11:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>没看 repo 不过你这个是打算发布到商店么 还是自签名？ apple 设备的 auto fill 免费证书似乎用不了吧</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402896"><p>没看 repo 不过你这个是打算发布到商店么 还是自签名？ apple 设备的 auto fill 免费证书似乎用不了吧</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402896">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402896" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ClutchBear01</span>
+        <span>#5</span>
+        <span>2026/12/19 11:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>没懂, 这东西客户端有啥用.<br />
+浏览器插件足够了吧</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402897"><p>没懂, 这东西客户端有啥用.<br />
+浏览器插件足够了吧</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402897">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402897" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hoor</span>
+        <span>#6</span>
+        <span>2026/12/19 11:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>官方的确实忒慢速度</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402914"><p>官方的确实忒慢速度</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402914">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402914" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">FrankAdler</span>
+        <span>#7</span>
+        <span>2026/12/19 11:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>不错 星了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402920"><p>不错 星了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402920">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402920" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">cj323</span>
+        <span>#8</span>
+        <span>2026/12/19 11:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>可以，消耗了多少 token</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402928"><p>可以，消耗了多少 token</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402928">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402928" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ATKLLL</span>
+        <span>#9</span>
+        <span>2026/12/19 12:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/ClutchBear01" target="_blank" rel="noopener noreferrer">ClutchBear01</a>  浏览器不能作 SSH Agent 我就在知道这一点</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402988"><p>@<a href="/member/ClutchBear01" target="_blank" rel="noopener noreferrer">ClutchBear01</a>  浏览器不能作 SSH Agent 我就在知道这一点</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402988">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402988" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ffalex</span>
+        <span>#10</span>
+        <span>2026/12/19 12:28</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/mooyo" target="_blank" rel="noopener noreferrer">mooyo</a> 发来！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18402991"><p>@<a href="/member/mooyo" target="_blank" rel="noopener noreferrer">mooyo</a> 发来！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18402991">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18402991" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">bingo084</span>
+        <span>#11</span>
+        <span>2026/12/19 12:57</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/ATKLLL" target="_blank" rel="noopener noreferrer">ATKLLL</a> SSH Agent 可以用 rbw，一个 cli，更轻量</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403019"><p>@<a href="/member/ATKLLL" target="_blank" rel="noopener noreferrer">ATKLLL</a> SSH Agent 可以用 rbw，一个 cli，更轻量</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403019">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403019" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Withal</span>
+        <span>#12</span>
+        <span>2026/12/19 13:34</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>连 docker 的 Vaultwarden 光扩展还不够，还得装个本地客户端？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403069"><p>连 docker 的 Vaultwarden 光扩展还不够，还得装个本地客户端？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403069">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403069" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Autonomous</span>
+        <span>#13</span>
+        <span>2026/12/19 14:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>暂时不支持 Safari，有点可惜</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403132"><p>暂时不支持 Safari，有点可惜</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403132">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403132" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Autonomous</span>
+        <span>#14</span>
+        <span>2026/12/19 14:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>非常好的项目，已 Star。<br />
+期待早日：<br />
+1.上架 Mac App Store<br />
+2.上架 iOS App Store<br />
+3.上架 Safari 浏览器插件商店和 Chrome 插件商店。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403138"><p>非常好的项目，已 Star。<br />
+期待早日：<br />
+1.上架 Mac App Store<br />
+2.上架 iOS App Store<br />
+3.上架 Safari 浏览器插件商店和 Chrome 插件商店。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403138">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403138" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Crixs</span>
+        <span>#15</span>
+        <span>2026/12/19 14:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>现在 AI 项目最大的问题是，超大一坨文字，真的一张图都舍不得放，你截点图也可以让大家先看一眼对吧。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403147"><p>现在 AI 项目最大的问题是，超大一坨文字，真的一张图都舍不得放，你截点图也可以让大家先看一眼对吧。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403147">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403147" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">sudo123</span>
+        <span>#16</span>
+        <span>2026/12/19 14:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/ClutchBear01" target="_blank" rel="noopener noreferrer">ClutchBear01</a> 有用，不光是记录网站的账号和密码，还可以记录其他东西。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403152"><p>@<a href="/member/ClutchBear01" target="_blank" rel="noopener noreferrer">ClutchBear01</a> 有用，不光是记录网站的账号和密码，还可以记录其他东西。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403152">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403152" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">sudo123</span>
+        <span>#17</span>
+        <span>2026/12/19 14:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>不错，正愁没有这个 Bitwarden 客户端的替代品呢。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403157"><p>不错，正愁没有这个 Bitwarden 客户端的替代品呢。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403157">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403157" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hronro</span>
+        <span>#18</span>
+        <span>2026/12/19 14:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/Withal" target="_blank" rel="noopener noreferrer">Withal</a> 你如果只需要填充网页，那用浏览器扩展就行了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403183"><p>@<a href="/member/Withal" target="_blank" rel="noopener noreferrer">Withal</a> 你如果只需要填充网页，那用浏览器扩展就行了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403183">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403183" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hronro</span>
+        <span>#19</span>
+        <span>2026/12/19 14:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/Autonomous" target="_blank" rel="noopener noreferrer">Autonomous</a><br />
+Safari 支持的，直接用系统的 AutoFill 就可以了，不需要插件。<br />
+Chrome 商店插件已经上架了的，GitHub 的 README 里面有地址，或者直接商店搜 NativeWarden 就能找到。<br />
+目前没有做 iOS 版本的打算，因为 Bitwarden 的官方 iOS 应用已经是 native app 了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403193"><p>@<a href="/member/Autonomous" target="_blank" rel="noopener noreferrer">Autonomous</a><br />
+Safari 支持的，直接用系统的 AutoFill 就可以了，不需要插件。<br />
+Chrome 商店插件已经上架了的，GitHub 的 README 里面有地址，或者直接商店搜 NativeWarden 就能找到。<br />
+目前没有做 iOS 版本的打算，因为 Bitwarden 的官方 iOS 应用已经是 native app 了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403193">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403193" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Autonomous</span>
+        <span>#20</span>
+        <span>2026/12/19 15:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/hronro" target="_blank" rel="noopener noreferrer">hronro</a> 好的谢谢，我试一下<br />
+我发现如下几个网站无法自动填充，用的是 Windows 11，Edge 浏览器（Chrome 插件商店）<br />
+京东 <a href="https://www.jd.com/" target="_blank" rel="noopener noreferrer">https://www.jd.com/</a><br />
+网易邮箱 <a href="https://mail.163.com/" target="_blank" rel="noopener noreferrer">https://mail.163.com/</a><br />
+58 同城 <a href="https://passport.58.com/login" target="_blank" rel="noopener noreferrer">https://passport.58.com/login</a><br />
+Apple <a href="https://account.apple.com/sign-in" target="_blank" rel="noopener noreferrer">https://account.apple.com/sign-in</a><br />
+而且不能唤起 Passkey</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18403237"><p>@<a href="/member/hronro" target="_blank" rel="noopener noreferrer">hronro</a> 好的谢谢，我试一下<br />
+我发现如下几个网站无法自动填充，用的是 Windows 11，Edge 浏览器（Chrome 插件商店）<br />
+京东 <a href="https://www.jd.com/" target="_blank" rel="noopener noreferrer">https://www.jd.com/</a><br />
+网易邮箱 <a href="https://mail.163.com/" target="_blank" rel="noopener noreferrer">https://mail.163.com/</a><br />
+58 同城 <a href="https://passport.58.com/login" target="_blank" rel="noopener noreferrer">https://passport.58.com/login</a><br />
+Apple <a href="https://account.apple.com/sign-in" target="_blank" rel="noopener noreferrer">https://account.apple.com/sign-in</a><br />
+而且不能唤起 Passkey</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18403237">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1265858#reply18403237" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

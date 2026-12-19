@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goodbye Electron: Native desktop and web on Rune | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-19/">返回日报</a>
+      <div class="source-chip">Hacker News #8</div>
+      <h1>Goodbye Electron: Native desktop and web on Rune</h1>
+      <p class="original-title">Goodbye Electron: Native desktop and web on Rune</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 wondersky</span>
+        <span>热度 1031</span>
+        <span>回复 618</span>
+        <span>2026/12/17 23:01</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50936753" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://opencode.ai/changelog/v2.6.0" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50936753.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>Up to 100× faster, as low as 40 MB CPU / 90 MB GPU in Windows Task Manager, and up to 40% smaller installers. We ditched Electron for Rust on Rune with fluid motion, zero Chromium at launch, automatic v2.5.1 migration, and the same app in your browser.#70567#70593Experimental Psychoscript GUI PluginsExtend OpenCode Desktop with zero-build plain JavaScript (.js) plugins and a plugin.toml manifest, using the same contract our built-in browser, terminal, and review plugins run on. Install with opencode plugin add, approve permissions, and live-reload with --plugin-hot.#70596#70624Automations Workbench and Live EditsManage automations in a full-width workbench showing full scripts and arguments inline, and inspect a session&#39;s automations inside the Details side panel. Edit automations in place without losing history or state, and set an optional timeout now that the 30-second code cap is gone.#70829#69833#69595Auto-Compaction Matches Official ProvidersLong sessions now compact before they grow slow and expensive. 1M-context Claude models auto-compact near 367k tokens (matching Anthropic&#39;s default instead of 850k), and direct OpenAI API keys cap GPT-6.1+ Sol and Terra at Codex&#39;s 500k window. Opt out anytime in config.#69198#70839Two Levels of Subagents by DefaultSubagents can now delegate to their own subagents out of the box, with default nesting raised from 1 to 2 and general allowed to spawn child subagents. Local sessions can also create and message other sessions directly without enabling a flag.#70264#71503Top tabs remain the default, and a streamlined Navigation layout now replaces the legacy sidebar and Inbox view. Switch between Tabs (Top or Side) and the new Sidebar list (Pinned and Recent) under Settings → Preferences (Layout and Tab position).#71934#71992Tab Tear-Out and Reopen Closed WindowsIn Tabs mode, pull any tab off the strip into its own window or drop it into another window. Restore closed windows from the Undo toast, and reopen closed draft tabs (with attachments) for up to 7 days with Cmd/Ctrl+Shift+T.#70567Richer Image Generation and Live Video ProgressPass up to 16 reference images (up from 8) plus aspect and resolution (1K, 2K, 4K) to generate_image, and keep every returned image instead of only the first. Active renders stream live progress in the TUI composer (ctrl+d to cancel) and Desktop&#39;s activity capsule.#71061#69772#71648#71654GPT-6.3 Astra Prompt, Persistent Mode, and Cache StatsUse a dedicated system prompt for GPT-6.3 Astra everywhere, plus a persistent variant with deadline reminders on OpenAI API keys and ChatGPT or Codex sign-ins. Supported Chat Completions models keep prompt caches intact on updates, and the TUI shows live cache-hit rates and subagent spend.#70836#70824#71264Browser Tab Mute Controls and Video PlaybackThe built-in browser now runs in an isolated sandbox with H.264, AAC, and HEVC playback on macOS, Windows, and Linux, importing your Electron cookies on first start. Audible tabs show a speaker badge with one-click mute, and agent-opened pages start muted by default.#70734#71091Smaller Delta Updates and AppImage Auto-UpdatesDesktop updates now apply verified binary deltas instead of re-downloading the full app each release. Writable Linux AppImages and unpacked .tar.zst installs update in place, Linux builds target glibc 2.31, and Nix gains a native desktop package.#70702#70588MCP Server Skills, Gateways, and Company Sign-InConnected MCP servers now expose their own skills (&lt;server&gt;:&lt;skill&gt;) without a flag. LiteLLM, Kong AI Gateway, and company sign-in (identities) also ship on by default, alongside automatic model discovery for custom providers via providers.&lt;id&gt;.discovery.#69563#70003#70099#71655Breaking changesDesktop: GUI plugins move to Psychoscript ahead of stableOpenCode Desktop and the embedded Web UI now run on Rune instead of Electron and SolidJS. The beta desktop channel is retired; only OpenCode (latest) and OpenCode Dev (dev) publish.GUI plugins moving to Psychoscript. As GUI plugins approach their stable release, old Electron and legacy GUI plugins now run on Psychoscript instead of the Electron/SolidJS runtime, so existing GUI plugins will need an update (server and tui entrypoints keep working). We have no further plans to change the plugin runtime and plan to move GUI plugins to stable soon. Update imports from @opencode/plugin/gui* to @opencode/plugin/gui-experimental/* (note: GET /api/plugin/gui now returns local paths instead of code, so GUI plugins load from your local sidecar only).Navigation layout and legacy views. Top tabs remain the default, while the legacy sidebar, Inbox layout, old tab groups, and old organize/tab-grouping settings are removed. Switch between Tabs (Top or Side) and the new Sidebar list in Settings → Preferences (Layout and Tab position).Web links open in your default browser. Clicking a web link now opens your OS default browser instead of OpenCode&#39;s built-in browser, and Settings → Browser → Open links in is removed. Hold Shift while clicking—or right-click and choose Open in OpenCode&#39;s browser—to open a link inside OpenCode (plugin and agent opens still use the built-in browser).Platforms and browser download. Desktop requires macOS 13.0+, Windows 10 1803+, or Linux glibc 2.31+. When browser is enabled, Desktop downloads a ~134–186 MB browser engine in the background shortly after launch (paused on metered or Low Power connections on Windows and macOS, not Linux); disable browser to skip it.Desktop environment variables. OPENCODE_DESKTOP_DISABLE_PROTOCOL_REGISTRATION, OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT, OPENCODE_DESKTOP_TEST_ROOT, OPENCODE_DESKTOP_USER_DATA, OPENCODE_DISABLE_EMBEDDED_WEB_UI, and OPENCODE_TEST_ONBOARDING are removed. Use OPENCODE_DISABLE_AUTOUPDATE to opt out of updates and OPENCODE_NO_LOCAL_SERVER for remote-only mode.#70567#71136#70590#70591#71934#71992#71939#71700Web UI: newer browsers and cookie-free pairing are requiredNewer browsers required. The embedded opencode serve Web UI requires WebAssembly JSPI: Chrome or Edge 137+, Firefox 153+, Safari 27+, or iOS/iPadOS 27+ (all iPhone and iPad browsers). WebGPU is optional.Re-pair browser sessions. opencode_session cookies are no longer issued or accepted. GET /auth/connect/:code redirects browsers to /#pair=&lt;code&gt; without setting a cookie; API clients redeem with Accept: application/json and pass the token via Authorization: Basic (now enforcing config.username).Custom reverse-proxy cache rules. Reverse proxies work out of the box. Just keep the server&#39;s Cache-Control (no-cache) and ETag headers intact instead of forcing immutable caching on app.js and app_bg.wasm.Desktop-only file previews. In the embedded Web UI, Office and inline PDF previews are desktop-only for now (Desktop retains full support).Nix: CLI flake package temporarily omits the embedded Web UIStandard CLI builds (npm, Homebrew, AUR, the install script, and Desktop) still embed the Web UI. Only the Nix flake opencode package temporarily builds with --skip-web-ui until a dedicated Nix derivation compiles the Rust WebAssembly bundle (packages/desktop/apps/web). A native packages.&lt;system&gt;.desktop package (auto-updates disabled) replaces nix/electron.nix.#70588Core: default behavior and config changesClaude and GPT context limits. Claude models above 432k now cap at 432,000 tokens across all providers, including Claude Agent subscriptions, auto-compacting near 367,200 to match Anthropic&#39;s default for 1M models. On direct OpenAI API keys, GPT-6.1+ Sol and Terra cap at 500,000 input tokens (matching Codex&#39;s default; long-context API rates still apply above 272k), older Sol and Terra cap at 272,000, and other metered GPT models cap at their first catalog price-tier increase. Opt out with &quot;-opencode.provider.claude-context-caps&quot; or &quot;-opencode.provider.openai-context-caps&quot; in plugins, or set limit.context.Console workspace config. model, default_agent, compaction, tool_output, media, warming, and agents sent by OpenCode Console now apply automatically (user and project config still override them).Timeouts. Code automations no longer stop at 30 seconds by default; set an explicit timeout (for example &quot;30 seconds&quot;) where needed. Foreground shell tool calls cap their wait at 10 minutes before moving to the background.Desktop settings, shortcuts, and TUI tabs. Default worktree destination splits into New sessions start in and Worktree. On Windows and Linux, Ctrl+G is Find next (Esc stops a session) and Alt+Home opens Search sessions. TUI stores tabs and terminal selections per remote --server URL, so existing remote sessions start with fresh tabs.Upgrades and CPU floor. The updated Code Mode catalog causes a one-time prompt-cache miss on active sessions, and tools.shell() omits shellID and pid. SQLite migrations are forward-only, and the installer rejects Linux x64 CPUs missing SSE4.2+POPCNT and Intel Macs missing AVX.#69198#70839#71019#69595#70287#70779#70890#70027SDK: @opencode/ai, plugin host, and OpenTUI changes`@opencode/ai` (library consumers only). Consolidated errors under AIError.*, removed ai.object structured output, renamed Effect layers, removed @opencode/ai/internal and @opencode/ai/providers/openai-compatible-responses, made LanguageModel type-only (moving Provider to @opencode/ai), restricted ai.text to plain input, defaulted string tool results to text, and changed TextPart.make to take an object. See packages/ai/CHANGELOG.md.Plugin host and OpenTUI. Host.Entrypoints.gui is now { format: &quot;psychoscript&quot;, manifest } | { format: &quot;legacy-cjs&quot;, file }. @opentui/solid removes unused TextareaProps.onKeyPress (use onKeyDown).#69774#71349ImprovementsCoreAdd experimental Portkey (experimental.portkey) and Bifrost (experimental.bifrost) gateway providers, off by default.#69096CoreRead Windows managed config from Group Policy at HKLM\SOFTWARE\Policies\opencode, outranking ProgramData and user or project config.#69529CoreExpand OpenCode Console workspace config to set model, default_agent, compaction, tool_output, media, warming, and agents (stripping remote allow and request rules), and revoke the Console refresh token on logout.#71019CoreUpgrade Code Mode: default execute strips erasable TypeScript annotations automatically, preserves ArrayBuffer values and all standard typed arrays, exposes sessionID, and can call offered direct tools via tools.&lt;name&gt;(...). When codemode_repl or full_codemode is enabled (off by default in releases), add a real globalThis and resume suspended scripts across future updates.#70955#71308CoreAdd experimental POST /api/experimental/generate/speech (xAI and OpenCode speech) and POST /api/experimental/generate/transcription (optional word or segment timestamps), plus custom and Console realtime voice providers.#70112#68726CoreAdd Meta Muse Video 2 (muse-video-2.0) video generation, Google Interactions and DeepInfra image generation, and inline audio and video input across OpenAI, Chat Completions, Mistral, Meta, Amazon Bedrock, and Cohere.#71956#69944#70188CoreAdd Perplexity (perplexity) as a web search provider when a Perplexity API key is connected via /connect or PERPLEXITY_API_KEY (not Perplexity Agent keys; searches bill to your connected key).#71435@andrewmadson-pplxCoreImprove project icon discovery (including .icns and Icon Composer SVGs) and show Google&#39;s Unpaid Services Terms during Google AI Ultra sign-in.#69569#69536CoreAdd opt-in experimental flags (off by default in releases): idle_compaction, subagent_join, codemode_wait, codemode_shell_timeout, session_asset, media_blob, and identity_status.#71266CoreUpdate bundled @opencode/pty to 0.6.1, freeing pipes and threads from exited commands.#70256TerminalEnable OpenCode Go limit, access-refusal, and balance notices by default, showing reset times, plan names, and next-step actions.#69619TerminalList Claude Agent ahead of API key under Anthropic in /connect, show full wrapped plan notices during OAuth sign-in, and wrap clipped skill descriptions below the Skills list.#70136#71404TerminalUpgrade OpenTUI to 0.9.18, preventing WSLg clipboard crashes, improving focus reporting in Konsole, Zellij, and mosh, fixing Sixel images, reading terminal size when stdout is piped, and supporting # in project paths.#71349TerminalAdd opt-in Fold compactions and Terminal result badges toggles under Experiments.#70462DesktopUpgrade Automations with a full-width workbench, full inline scripts and arguments, a session automations list in the Details side panel, and cleaner wake notices.#70829#71941DesktopOpen clicked web links in your OS default browser by default, with Shift+click or a right-click menu (Open link, Open in OpenCode&#39;s browser, Copy link) to use the built-in browser.#71939DesktopMake permission prompts more compact with action buttons below scrollable commands and scripts, Allow always as primary when a saved rule applies (with Allow once in the menu), and name, schedule, and script rows for automations.#71526DesktopIn Tabs mode, drag any tab off the strip into a new window or into another window. Restore closed windows (up to the last 10, including tabs, panes, and unsent drafts) from the 8-second Undo toast or Reopen closed window, and reopen closed draft tabs (with attachments) for up to 7 days with Cmd/Ctrl+Shift+T.DesktopOpen Desktop and Web straight into a restored tab or new draft, and open a new draft when closing the last tab (Cmd+B or Alt+Home opens Search sessions). Cache the last 30 viewed sessions for instant offline reading, including after a restart.#71475DesktopAdd integrated local Hex voice dictation (⇧⌘M / Ctrl+Shift+M, toggle or hold-to-talk) with live text streaming above the composer and timeout recovery. The mic button stays hidden and the shortcut does nothing when Hex is missing; on Windows, an installed Hex auto-launches when clicked.#71204#71994DesktopMove Word, Excel, and PowerPoint previews to a lazy-downloaded native GPU renderer, add safe zero-script HTML previews, and replace the terminal emulator with native Ghostty-VT (configurable leader key, Side or Bottom placement, Option-as-Meta, and opt-in Windows shell command marks).DesktopAdd the packages.&lt;system&gt;.desktop Nix flake package and fix Nix build and runtime packaging.#70588#70251@jerome-benoitDesktopAdd Settings → Notifications → Message previews (on by default) to show single-line reply and error previews; turn it off to hide details and quick-allow buttons while screen-sharing.#70818DesktopAdd Settings → General → Close to system tray on Windows (off by default).#71692DesktopOverhaul the Context panel with a proportional usage map, growth strip, source breakdown, raw-context viewer, and JSON export.DesktopRender fenced ui code blocks in replies as themed, read-only layout mockups; disable the rune-ui plugin for raw code blocks.DesktopAdd Settings → Appearance → Renderer (Automatic, GPU, CPU), Text rendering modes (Windfoil default on Windows and Linux; CoreText antialiased default on macOS), and a Cycle text rendering command.DesktopOpen or reveal files from inline diffs, quote selected text from Markdown previews, click anywhere on images or Mermaid diagrams to open the lightbox, and adjust Files-panel video playback speed (0.25×–2×).#71845#71808DesktopHover prompts for send time and Copy / Fork / Undo, follow &quot;Forked from&quot; links, spot unsent drafts in the sidebar, see what a session is waiting for, track running image and video jobs in the activity capsule, see results and errors first in Execute cards, and start Find at the first visible match (⌘G / ⌘⇧G).#71514#71654DesktopAdd /cd, /pair, and /feedback slash commands, inline audio paste, Markdown in user messages, mark as read/unread, back/forward history buttons, drag-to-reorder favorite models, send-without-scrolling (Ctrl+Enter on macOS, Alt+Shift+Enter elsewhere), --no-local-server, and --read-only.#71601DesktopAdd Smooth timeline (on by default on hardware GPUs) and opt-in toggles under Settings → Experimental: Styled menus (on by default on macOS), Snooze tabs, High-readability timeline, Timeline icon tiles, Find previews, Sources, Model favorites, Media in the timeline (with /media and inline chat-video fullscreen when session_asset is also enabled), and project-less sessions (no_project).#71507#71430DesktopNote on experimental desktop items: the experimental MCP Apps plugin is not yet ported to Rune and will return soon, and New Code Mode timeline now defaults to on (still toggleable under Settings → Experimental).SDKAdd generated client methods for experimental.generate.speech, experimental.generate.transcription, experimental.automation.update, experimental.session.asset, and experimental.location.scratch, plus optional files and skills on session.generate.#70112#71141SDKAdd Api.make, await using (Symbol.asyncDispose) on Promise clients, Effect Duration.Input, opt-in async tool calling, OpenAI videoRead(), and pooled WebSockets in @opencode/ai.#69747#69239ExtensionsReplace @opencode/plugin/gui* with Psychoscript authoring types under @opencode/plugin/gui-experimental/* and plugin.toml manifest support with GUI-only reloads; legacy GUI bundles log a warning while server and tui keep loading.#70590ExtensionsAdd the experimental.step session hook, expose experimental.generate.transcription to Promise plugins, and add optional notice support to OAuth authorization results.#70824#68726ExtensionsGroup the VS Code extension&#39;s commands under the OpenCode category in the Command Palette.#71396FixesCoreSecurity: Strip custom headers when credentialed media downloads redirect to a different origin.#70088CoreDrop provider-specific state (item IDs, encrypted reasoning, signatures) when continuing a session under a different account.#69851CoreSkip automatic Git snapshotting when the workspace is $HOME, the filesystem root, or contains OpenCode&#39;s data directory, preventing hangs on dotfiles repos.#69455CorePass company identity tokens to Azure and Vertex, keep Azure listed after sign-in, drop LiteLLM models on sign-out, update MCP sign-in on identity changes, and wait for plugins before CLI logout so revoke hooks run.#70208#70935CoreEnable prompt caching for Claude on Microsoft Foundry (Azure), preserve caches on the final max-steps call, and fix cache pricing, markers on tool-call and media parts, and MCP schema ordering.#70548#70023CoreStream raw Open Responses reasoning deltas live, fixing delayed reasoning on vLLM, Alibaba, MiniMax, and Bedrock Mantle.#70344@xpc123CoreKeep Git diff context below Windows&#39; 32-bit overflow so nearby hunk merges stop printing the entire file.#70516@DexarozCoreStop claiming the automation leader lease when automations: false so disabled processes do not block due runs.#68839@S1lence13CoreSend OpenCode&#39;s User-Agent header on all AI HTTP requests.#69058#69584@markmcdCoreStop cancelling one agent() call in Code Mode from cancelling its siblings, list completed tool calls on script failure, and prefer structured MCP errors.#71173CoreStop retrying queued image and transcription jobs once polling starts (preventing double-billing), cancel queued jobs on abort, resume video jobs after restarts, match saved image extensions to MIME types, and improve Gemini, xAI, and MiniMax failure reporting.#70299#71647CoreStop truncating MCP tool descriptions at 2,048 characters, reconnect remote MCP servers returning 404 during restarts, keep text parts alongside media in read_mcp_resource, and prefix Claude Agent model labels with Claude .#71009#70207CoreFix provider edge cases: OpenRouter reasoning replay across tool calls, corrupt cached model catalog recovery, OpenAI subscription modalities, Google and Vertex error arrays, Cohere error and timeout streams, empty tool_choice on Responses routes, blank Bedrock text blocks, and speech language forwarding.#71261#70271CoreImprove automation reliability: isolate stuck runs, notify owning sessions on auto-pause, move automations with their directory across projects, and skip reauthorization when trigger and action are unchanged.#68471CoreStop retrying permanent TLS certificate errors (hinting at NODE_EXTRA_CA_CERTS), fix opencode run --session waiting on unrelated child sessions, preserve V1 session history on upgrade, match equivalent Unicode in patch context, replace existing plugin versions on plugin add, and prefer local plugins in nested Git worktrees.#70010#70892TerminalKeep pinned sessions and &lt;leader&gt;1–9 slots beyond the first 50 sessions visible after restart.#71012@OpeOginniTerminalPreserve stashed prompts across concurrent terminals and isolate tabs and terminal selections per remote --server URL.#70886TerminalWait for the target session before mounting with --continue, page older prompts in the timeline dialog, and fall back to raw source instead of closing when Mermaid layout fails.#71300#71250TerminalEnter shell mode only when ! is typed into an empty prompt, complete nested files in @alias/ references, and preserve URL hostnames in collapsed execute calls.#71150TerminalKeep the system theme paste chip readable, keep the last valid cli.json on reload errors, show a loading state during gateway discovery, cancel OAuth when status polling fails, make the ctrl+b background hint appear and respond to clicks on running scripts, stop showing reset times on free-tier limits, auto-select region-allowed Go models after subscribing, and republish the theme JSON schemas on opencode.ai.#70223#69714#70967#70524DesktopIsolate multi-server state (tabs, drafts, terminals, MCP servers, browser tabs, review diffs, and composer secrets) per server, fix *.localhost and dual-stack routing, and redact credentials from server labels.#71910DesktopDisable desktop auto-updates on Nix installs and when OPENCODE_DISABLE_AUTOUPDATE is set, and add Nushell login-shell environment probing.#71700DesktopKeep sessions with running background scripts or non-persistent shells marked as active instead of idle.#67536DesktopStop showing misleading reset times on free-tier limit messages.#70967SDKWait the full 11.5-second shutdown deadline before forcing a stop in @opencode/client, and add a troubleshooting link on unsupported-CPU crashes.#69720SDKSend 20-second keepalive frames on idle persistent terminal WebSockets so reverse proxies do not drop quiet terminals, resolve voice discovery in the request&#39;s workspace location, and return 409 Conflict from experimental DELETE /api/experimental/blob/:blobID while a blob is still referenced by a session.#70302#67909ExtensionsTranslate Session.NotFoundError to the public error matching isSessionNotFoundError for Promise plugins, and forward context.signal to Promise tools.#70874</li></ul>
+      
+      <p class="reason">命中 7 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">seizethecheese</span>
+        
+        <span>2026/12/18 01:51</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I went looking for the evidence of 100x speedup. The best I could find is a data on first paint and input ready between Electron and Rust:<p></p><pre><code>   Windows warm startup    Electron    Rune       Speedup
+   First paint/frame       556 ms      38.1 ms    14.6x
+   Editable/input ready    597 ms      40.0 ms    14.9x
+</code></pre>
+Source PRs<p></p><pre><code>   Electron: https://github.com/anomalyco/opencode/pull/50327 
+   Rust: https://github.com/anomalyco/opencode-rune/pull/905
+
+</code></pre>
+It seems reasonable that some metrics actually do speed up 100x, though I can't find the actual evidence in github.<p>To test whether ~500ms on Electron is a reasonable baseline, I just tested the timing for Agent Duel, which is a similar Electron app, except we run two agents in a blind battle (<a href="https://github.com/bottomless/agent-duel" target="_blank" rel="noopener noreferrer">https://github.com/bottomless/agent-duel</a>). The timing is actually abysmal! 1237ms for first paint and 1563ms for accepting first edit. Perhaps we need to rewrite in Rust, too. FWIW, the UX was forked off of Paseo.</p><p>Edit: I timed Paseo itself, first paint is 1195ms, composer accepting input is 1441ms, so we aren't dramatically slowing it down, and the opencode electron baseline looks good in comparison.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50939556">I went looking for the evidence of 100x speedup. The best I could find is a data on first paint and input ready between Electron and Rust:<p></p><pre><code>   Windows warm startup    Electron    Rune       Speedup
+   First paint/frame       556 ms      38.1 ms    14.6x
+   Editable/input ready    597 ms      40.0 ms    14.9x
+</code></pre>
+Source PRs<p></p><pre><code>   Electron: https://github.com/anomalyco/opencode/pull/50327 
+   Rust: https://github.com/anomalyco/opencode-rune/pull/905
+
+</code></pre>
+It seems reasonable that some metrics actually do speed up 100x, though I can't find the actual evidence in github.<p>To test whether ~500ms on Electron is a reasonable baseline, I just tested the timing for Agent Duel, which is a similar Electron app, except we run two agents in a blind battle (<a href="https://github.com/bottomless/agent-duel" target="_blank" rel="noopener noreferrer">https://github.com/bottomless/agent-duel</a>). The timing is actually abysmal! 1237ms for first paint and 1563ms for accepting first edit. Perhaps we need to rewrite in Rust, too. FWIW, the UX was forked off of Paseo.</p><p>Edit: I timed Paseo itself, first paint is 1195ms, composer accepting input is 1441ms, so we aren't dramatically slowing it down, and the opencode electron baseline looks good in comparison.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50939556">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50939556" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">gexla</span>
+        
+        <span>2026/12/18 09:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The title seems to be misleading. The claim is in a changelog entry for OpenCode. This seems like it would be speaking to a different audience for a different purpose than one interested in Rune. As a regular user of OpenCode, the high memory issue was a bit of a pain for me. So, I view this entry as "we know our software uses lots of memory and we have been working on that" as opposed to making a more concrete claim.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50945779">The title seems to be misleading. The claim is in a changelog entry for OpenCode. This seems like it would be speaking to a different audience for a different purpose than one interested in Rune. As a regular user of OpenCode, the high memory issue was a bit of a pain for me. So, I view this entry as "we know our software uses lots of memory and we have been working on that" as opposed to making a more concrete claim.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50945779">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50945779" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">boudra</span>
+        
+        <span>2026/12/18 10:33</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Hm, will look into it. It's most probably the wait for the daemon taking up a bunch of time, but I'm sure there's room for improvement.<p>FYI in case you ever want to rebase and experiment with it in Agent Duel: I have an experimental native GPUI desktop client on main now that runs the existing React Native / TypeScript app in a GPUI window (V8, no Electron or WebView).</p><p>It's still early (Linux and macOS, Electron is still the default, and a few native surfaces like terminal are still in progress), but the real workspace UI runs and everything is on main here: <a href="https://github.com/getpaseo/paseo/tree/main/packages/app/gpui" target="_blank" rel="noopener noreferrer">https://github.com/getpaseo/paseo/tree/main/packages/app/gpu...</a></p><p>I do not have measurements handy but it feels snappier, starts up faster and memory usage is better.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50946186">Hm, will look into it. It's most probably the wait for the daemon taking up a bunch of time, but I'm sure there's room for improvement.<p>FYI in case you ever want to rebase and experiment with it in Agent Duel: I have an experimental native GPUI desktop client on main now that runs the existing React Native / TypeScript app in a GPUI window (V8, no Electron or WebView).</p><p>It's still early (Linux and macOS, Electron is still the default, and a few native surfaces like terminal are still in progress), but the real workspace UI runs and everything is on main here: <a href="https://github.com/getpaseo/paseo/tree/main/packages/app/gpui" target="_blank" rel="noopener noreferrer">https://github.com/getpaseo/paseo/tree/main/packages/app/gpu...</a></p><p>I do not have measurements handy but it feels snappier, starts up faster and memory usage is better.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50946186">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50946186" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">JasonSage</span>
+        
+        <span>2026/12/19 00:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Just wanted to chime in and say I'm very excited about this, I have thought about taking the plunge and trying to make a GPUI client. Using the existing TypeScript driver makes a lot of sense here (for now, at the very least).</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50953467">Just wanted to chime in and say I'm very excited about this, I have thought about taking the plunge and trying to make a GPUI client. Using the existing TypeScript driver makes a lot of sense here (for now, at the very least).</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50953467">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50953467" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">faangguyindia</span>
+        
+        <span>2026/12/18 13:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Usually, these claims are either very narrow or bogus.<p>How often do you start Harness? I open harness once a day and it idles on my system rest of the day!</p><p>1. Most of the time is spent waiting for the model to respond. Harnesses use on average, a 5 minute timeout for model calls because a model can spend some time before it starts responding.</p><p>The model uses the harness to call CLI tools, so it's limited mostly by I/O.</p><p>So, what big number crunch is it doing to consume a lot of resources</p><p>Codex Desktop is written in Rust; it consumes more resources than a few agent 
+Harnesses written in Node/TypeScript with a webview frontend</p><p>Rust based Harness equally fast as node/typescript+webview is going to take way more time and efforts to get it right!</p><p>2. The UI of a harness is very simple. It usually only updates a few messages and a progress indicator.</p><p>Now, the case of Rust:</p><p>Rust has ADTs and other functional language features, which help with functional state modeling.</p><p>These things help you make your software reliable, but they may not be worth the cost that comes with Rust's slow "compile" loop, and Rust also takes up a lot of disk space!</p><p>Go does not have all these features.</p><p>Well, you can do it in C#, but it's not ideal. F# is an option, but it's not popular.</p><p>OCaml and F# are good for writing agent harnesses for this reason.</p><p>Why is OCaml good?</p><p>- Algebraic data types for agent states</p><p>- Exhaustive pattern matching</p><p>- Immutable data structures</p><p>- Lightweight native executables</p><p>- Fast compilation</p><p>- Structured concurrency through Eio</p><p>- Strong module system</p><p>Go isn't optimal for this, despite its fast compile times, because it lacks one or more of these features.</p><p><a href="https://lisette.run/" target="_blank" rel="noopener noreferrer">https://lisette.run/</a> adds some of them on top of Go as Go's superset!</p><p>All this is without GUI but if you factor in UI and system programming (managing Shell / PTY) needs then</p><p>Rust is the best choice for building agent harness followed by maybe F# / C# mix on Avalonia and after that it would be Ocaml or lisette with a webview as frontend.</p><p>at last, in my tests AI writes best code in</p><p>Rust &gt; Java / C# &gt; PHP &gt; Go &gt; Python / Ruby and others</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50947523">Usually, these claims are either very narrow or bogus.<p>How often do you start Harness? I open harness once a day and it idles on my system rest of the day!</p><p>1. Most of the time is spent waiting for the model to respond. Harnesses use on average, a 5 minute timeout for model calls because a model can spend some time before it starts responding.</p><p>The model uses the harness to call CLI tools, so it's limited mostly by I/O.</p><p>So, what big number crunch is it doing to consume a lot of resources</p><p>Codex Desktop is written in Rust; it consumes more resources than a few agent 
+Harnesses written in Node/TypeScript with a webview frontend</p><p>Rust based Harness equally fast as node/typescript+webview is going to take way more time and efforts to get it right!</p><p>2. The UI of a harness is very simple. It usually only updates a few messages and a progress indicator.</p><p>Now, the case of Rust:</p><p>Rust has ADTs and other functional language features, which help with functional state modeling.</p><p>These things help you make your software reliable, but they may not be worth the cost that comes with Rust's slow "compile" loop, and Rust also takes up a lot of disk space!</p><p>Go does not have all these features.</p><p>Well, you can do it in C#, but it's not ideal. F# is an option, but it's not popular.</p><p>OCaml and F# are good for writing agent harnesses for this reason.</p><p>Why is OCaml good?</p><p>- Algebraic data types for agent states</p><p>- Exhaustive pattern matching</p><p>- Immutable data structures</p><p>- Lightweight native executables</p><p>- Fast compilation</p><p>- Structured concurrency through Eio</p><p>- Strong module system</p><p>Go isn't optimal for this, despite its fast compile times, because it lacks one or more of these features.</p><p><a href="https://lisette.run/" target="_blank" rel="noopener noreferrer">https://lisette.run/</a> adds some of them on top of Go as Go's superset!</p><p>All this is without GUI but if you factor in UI and system programming (managing Shell / PTY) needs then</p><p>Rust is the best choice for building agent harness followed by maybe F# / C# mix on Avalonia and after that it would be Ocaml or lisette with a webview as frontend.</p><p>at last, in my tests AI writes best code in</p><p>Rust &gt; Java / C# &gt; PHP &gt; Go &gt; Python / Ruby and others</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50947523">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50947523" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">resonious</span>
+        
+        <span>2026/12/18 08:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It's <i>up to</i> 100x. As long as it's less than 100x, it's accurate!</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50945344">It's <i>up to</i> 100x. As long as it's less than 100x, it's accurate!</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50945344">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50945344" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">spoaceman7777</span>
+        
+        <span>2026/12/18 13:28</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Kind of baffled why such an incredibly pedantic comment is the top post in this thread...<p>A lot of Electron fans scrolling today perhaps?</p><p>Separately: I've been playing around with Rune a bit recently, and it is truly excellent. Highly recommend pointing an agent at it and asking it to build... well, anything. Pretty incredible having such a builder-friendly native framework. Bravo.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50947351">Kind of baffled why such an incredibly pedantic comment is the top post in this thread...<p>A lot of Electron fans scrolling today perhaps?</p><p>Separately: I've been playing around with Rune a bit recently, and it is truly excellent. Highly recommend pointing an agent at it and asking it to build... well, anything. Pretty incredible having such a builder-friendly native framework. Bravo.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50947351">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50947351" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">sharts</span>
+        
+        <span>2026/12/18 14:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Electron is hot garbage As is JS. Mass appeal doesn’t mean smart or good.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50947581">Electron is hot garbage As is JS. Mass appeal doesn’t mean smart or good.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50947581">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50947581" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">dabinat</span>
+        
+        <span>2026/12/18 18:34</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The old version may have been terribly inefficient beyond that of typical Electron apps.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50949537">The old version may have been terribly inefficient beyond that of typical Electron apps.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50949537">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50949537" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">vegnus</span>
+        
+        <span>2026/12/18 04:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">vibe metrics</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50942298">vibe metrics</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50942298">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50942298" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">8n4vidtmkvmk</span>
+        
+        <span>2026/12/18 08:05</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Vibe metrics can be quite honest if they pull from real sources.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50945015">Vibe metrics can be quite honest if they pull from real sources.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50945015">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50945015" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nomel</span>
+        
+        <span>2026/12/18 10:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">In the last group I was at, we had someone integrate a chatbot with our data warehouse. In a meeting, with management, someone mentioned that it's hard to prove efficiency gains with AI tools. He stops them and says, "No, that's easy, you can just ask!", so he asks the bot how much it had improved efficiency over the last months. He read off his screen, with pride, that it had improved efficiency by 65%. I looked around the room expecting some reaction, but nothing. He became the designated AI mentor in our group, but I don't think anybody ever went to him for help.<p>Related, I was invited to only one AI meeting, where I told him that you can't use an LLM to compute standard deviations of thousand row tables. I proved it to him by having them run the same question twice, with different results each time.</p><p>I'm glad I'm not in that group anymore. Bunch of goobers.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50946163">In the last group I was at, we had someone integrate a chatbot with our data warehouse. In a meeting, with management, someone mentioned that it's hard to prove efficiency gains with AI tools. He stops them and says, "No, that's easy, you can just ask!", so he asks the bot how much it had improved efficiency over the last months. He read off his screen, with pride, that it had improved efficiency by 65%. I looked around the room expecting some reaction, but nothing. He became the designated AI mentor in our group, but I don't think anybody ever went to him for help.<p>Related, I was invited to only one AI meeting, where I told him that you can't use an LLM to compute standard deviations of thousand row tables. I proved it to him by having them run the same question twice, with different results each time.</p><p>I'm glad I'm not in that group anymore. Bunch of goobers.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50946163">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50946163" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">meowface</span>
+        
+        <span>2026/12/18 23:14</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt;Related, I was invited to only one AI meeting, where I told him that you can't use an LLM to compute standard deviations of thousand row tables. I proved it to him by having them run the same question twice, with different results each time.<p>Sure you can, if you ask the LLM to build a system to answer this deterministically and then later ask an LLM to use that system to answer questions. (If the system is built and maintained rigorously.)</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50952556">&gt;Related, I was invited to only one AI meeting, where I told him that you can't use an LLM to compute standard deviations of thousand row tables. I proved it to him by having them run the same question twice, with different results each time.<p>Sure you can, if you ask the LLM to build a system to answer this deterministically and then later ask an LLM to use that system to answer questions. (If the system is built and maintained rigorously.)</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50952556">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50952556" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nomel</span>
+        
+        <span>2026/12/19 22:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Yes, obviously. They were just pasting the contents of the csv into the chat box, as text, which was my problem.<p>You wouldn't have been invited back either!</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50965089">Yes, obviously. They were just pasting the contents of the csv into the chat box, as text, which was my problem.<p>You wouldn't have been invited back either!</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50965089">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50965089" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">jaapz</span>
+        
+        <span>2026/12/19 00:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'm pretty confident Opus 5.5 would just write that script deterministically anyway, even if you don't ask</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50953398">I'm pretty confident Opus 5.5 would just write that script deterministically anyway, even if you don't ask</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50953398">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50953398" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hdjrudni</span>
+        
+        <span>2026/12/18 10:41</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Well.. you're not supposed to stop your line of questioning the second it gives you a number. Ask it how it derived that number.<p>Our bots have access to data dumps and can write SQL queries that pull real data.</p><p>I don't know what "efficiency" even means in your scenario. You can try to measure things like number of PRs merged or whatever. Vague "efficiency gains with AI tools" is hard even for a human to put a number on because you have to define what that even means.</p><p>&gt; where I told him that you can't use an LLM to compute standard deviations of thousand row tables.</p><p>Why not? That was true in the past when LLMs were dumb and would try to do the math themselves, but all the new ones know to use the tools available to compute it.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50946249">Well.. you're not supposed to stop your line of questioning the second it gives you a number. Ask it how it derived that number.<p>Our bots have access to data dumps and can write SQL queries that pull real data.</p><p>I don't know what "efficiency" even means in your scenario. You can try to measure things like number of PRs merged or whatever. Vague "efficiency gains with AI tools" is hard even for a human to put a number on because you have to define what that even means.</p><p>&gt; where I told him that you can't use an LLM to compute standard deviations of thousand row tables.</p><p>Why not? That was true in the past when LLMs were dumb and would try to do the math themselves, but all the new ones know to use the tools available to compute it.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50946249">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50946249" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nomel</span>
+        
+        <span>2026/12/19 22:10</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Yes, but they use the tools available, not next turn prediction, such is all an LLM can do. You're not using the LLM directly in the case of tools. The LLM is <i>not the harness</i>/tools. They were pasting the text of the csv into the chat box, using the LLM directly, to do the "calculation".<p>The next week I heard a manager, in that meeting, complaining they were getting context window errors from posting in their 1Mb csv!</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50965116">Yes, but they use the tools available, not next turn prediction, such is all an LLM can do. You're not using the LLM directly in the case of tools. The LLM is <i>not the harness</i>/tools. They were pasting the text of the csv into the chat box, using the LLM directly, to do the "calculation".<p>The next week I heard a manager, in that meeting, complaining they were getting context window errors from posting in their 1Mb csv!</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50965116">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50965116" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2026/12/20 00:17</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50966631"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50966631">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50966631" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2026/12/18 11:25</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50946548"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50946548">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50946548" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">tasoeur</span>
+        
+        <span>2026/12/18 15:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">As someone who worked on native apps for a long time (esp big tech) there were times when we had to justify native vs electron (or similar). The  usual argument in favor of using electron was code/shipping velocity, which made sense from a business perspective but came at the expense of making the app bloat severely, notably in terms of performance and binary size.
+It makes me so happy to see people converging on better solutions thanks to agentic. I truly believe that -if done right- we can achieve some sort of a software renaissance where user experience also includes performance and security.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50948131">As someone who worked on native apps for a long time (esp big tech) there were times when we had to justify native vs electron (or similar). The  usual argument in favor of using electron was code/shipping velocity, which made sense from a business perspective but came at the expense of making the app bloat severely, notably in terms of performance and binary size.
+It makes me so happy to see people converging on better solutions thanks to agentic. I truly believe that -if done right- we can achieve some sort of a software renaissance where user experience also includes performance and security.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50948131">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50948131" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
