@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>年底整理账户时，和家属做了次「假如我失联 30 天」的桌面推演，第一步就卡住了——于是我用 libsodium 做了「密语 Secret Whisper」 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-20/">返回日报</a>
+      <div class="source-chip">V2EX #3</div>
+      <h1>年底整理账户时，和家属做了次「假如我失联 30 天」的桌面推演，第一步就卡住了——于是我用 libsodium 做了「密语 Secret Whisper」</h1>
+      <p class="original-title">年底整理账户时，和家属做了次「假如我失联 30 天」的桌面推演，第一步就卡住了——于是我用 libsodium 做了「密语 Secret Whisper」</p>
+      <div class="meta-line">
+        <span>科技产品</span>
+        <span>作者 seandong</span>
+        <span>热度 9</span>
+        <span>回复 9</span>
+        <span>2026/12/20 20:53</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1266096" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1266096.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>快到年底了，这两天顺手整理自己一年攒下来的冷钱包、港美股账户、服务器域名和家里重要证件，又想起站里经常有人讨论的那个问题：「如果突然联系不上自己，这些东西怎么交给完全不懂技术的家人？」</li><li>昨晚我真拉着家属做了一次 5 分钟的桌面推演：假设从今晚起连续 30 天完全联系不上我，你试着找出家里的应急资金、主要账户线索，并且保证不被钓鱼网站骗走。</li></ul>
+      
+      <p class="reason">命中 4 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>快到年底了，这两天顺手整理自己一年攒下来的冷钱包、港美股账户、服务器域名和家里重要证件，又想起站里经常有人讨论的那个问题：「如果突然联系不上自己，这些东西怎么交给完全不懂技术的家人？」</p>
+<p>昨晚我真拉着家属做了一次 5 分钟的桌面推演：<strong>假设从今晚起连续 30 天完全联系不上我，你试着找出家里的应急资金、主要账户线索，并且保证不被钓鱼网站骗走。</strong></p>
+<p>结果比我想的还要糟糕，几乎第一步就卡住了：</p>
+<ol>
+<li><strong>密码管理器走不通</strong>：很多朋友推荐 1Password / Bitwarden 的紧急访问，但前提是你的父母或伴侣也得装这个软件、记住他们自己的主密码；更要命的是，一旦打开，几百条技术账号、NAS/服务器后台、API Key、派生路径一股脑涌出来，不懂技术的人第一反应是慌乱，甚至在搜索“怎么导出钱包”时点进假网站。</li>
+<li><strong>系统自带联系人太粗暴（无法选择性分仓）</strong>：iOS 自带的联系人机制不仅需要繁琐证明文件，而且一旦开启，等于把整台手机所有的照片、备忘录和私人痕迹全盘敞开——很多技术人其实需要的是**「选择性分仓留存」：把冷钱包与家庭账目给伴侣、NAS/服务器域名交接给搭档、心里话单独留给父母**，互不混杂。</li>
+<li><strong>自建定时邮件脚本不敢用</strong>：最怕误触发。万一只是出差断网、住院，或者手机丢了暂时登不上 Apple ID，脚本把敏感线索提前发出去，直接社死。</li>
+</ol>
+<p>折腾了一圈没找到满意的，干脆按自己心目中「既符合密码学洁癖、又能让长辈零门槛拆封」的标准，独立开发了 <strong>密语（Secret Whisper）</strong>，刚完成 2.0 重构并在国区与海外 App Store 同步上架。</p>
+
+核心架构与安全边界（欢迎安全圈的 V 友审视拍砖）
+<p>我自己的底线是：<strong>哪怕有一天我的服务器被拖库，攻击者也绝对拿不到任何一行明文或口令。</strong></p>
+<ol>
+<li>
+<p><strong>本机端到端零知识封存</strong>：<br />
+标题和正文在离开 iPhone 之前，使用内置的 <code>libsodium</code>（<code>XChaCha20-Poly1305</code>）在本地完成加密；收件人解密密钥由 <code>Argon2id</code> 从 5 个离线口令词派生。联系人口令和你的恢复码<strong>永远不会上传服务器</strong>。<br />
+（完整加密与拆封交互图解可以直接看这里：<a href="https://secretwhisper.app/security?lang=zh-Hans" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/security?lang=zh-Hans</a> ）</p>
+</li>
+<li>
+<p><strong>「半把钥匙法则」（不把裸助记词放到任何云端）</strong>：<br />
+我自己在产品里也明确建议大家：<strong>不要把 24 个明文助记词直接敲进任何联网设备</strong>。最稳妥的姿势是：金属助记词板藏在家里物理暗处；在密语里封存**「它在哪个抽屉、第 25 个 Passphrase 提示、绝对不要输进网页的防骗铁律，以及哪位靠谱朋友能电话指导操作」**。</p>
+</li>
+<li>
+<p><strong>平时绝对零打扰 + 7 天冷静期 + 丢手机免 Apple ID 紧急冻结</strong>：</p>
+<ul>
+<li>添加联系人时<strong>不会发任何邀请或通知</strong>（免去平时跟家人开口聊这个话题的尴尬）。</li>
+<li>平时每 14 天在 iPhone 点一下签到（支持 Apple Watch 表盘与锁屏灵动岛只读看倒计时，远行前可一键暂停）。</li>
+<li>就算真的忙忘错过 14 天，也会先进入<strong>整整 7 天的冷静期</strong>——这 7 天里<strong>一封邮件都不会发</strong>，随时刷个 Face ID 就能按停。</li>
+<li>极端情况：假如你手机丢了、连 Apple 账号双重验证都登不进去怎么办？用你打印留存的<strong>黑曜金个人恢复卡</strong>，在任何浏览器打开 <code>https://secretwhisper.app/freeze</code> 做本地非对称挑战签名，无需登录即可直接紧急冻结。</li>
+</ul>
+</li>
+<li>
+<p><strong>收件人零门槛（线下双色信物卡 PDF）</strong>：<br />
+触发后家人收到的邮件不需要下载任何 App、也不用注册账号。拿手机浏览器扫一下你提前打印留在抽屉里的<strong>深松青托付卡</strong>二维码，输入卡上的 5 个词，直接在浏览器本地（WebCrypto / WASM）解密出一封宣纸排版的信。</p>
+</li>
+</ol>
+
+一个 60 秒本地小工具（不用下载也能先测测盲区）
+<p>很多人下载了这类工具后面对空白页不知道第一封该写什么。我顺手在官网做了一个纯浏览器本地运行（<code>CSP: default-src 'none'</code>，零网络请求）的 <strong>60 秒失联桌面推演工具</strong>，勾选几项就能自动拼好一份「半把钥匙」填空大纲：</p>
+<ul>
+<li><strong>60 秒桌面推演（零上传）</strong>：<a href="https://secretwhisper.app/check?lang=zh-Hans&amp;src=v2ex_launch" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/check?lang=zh-Hans&amp;src=v2ex_launch</a></li>
+<li><strong>官网与 30 秒短片《希望它永远不被打开》</strong>：<a href="https://secretwhisper.app/?lang=zh-Hans&amp;src=v2ex_launch" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/?lang=zh-Hans&amp;src=v2ex_launch</a></li>
+<li><strong>App Store 下载（免费下载与本地拆封演练；云端守护原价国区 ¥148/年、美区 $19.99/年，随时可取消）</strong>：<a href="https://apps.apple.com/app/id6843543011?ct=v2ex_launch&amp;mt=8" target="_blank" rel="noopener noreferrer">https://apps.apple.com/app/id6843543011?ct=v2ex_launch&amp;mt=8</a></li>
+<li><strong>V 友 / 2027 创世早鸟礼遇（限量 500 份，2027-01-10 截止）</strong>：首年约 6 折 <strong><code>¥88</code>（美区 <code>$11.99</code>，次年恢复原价）</strong>，直接点击 Apple 官方一键兑换链接即可生效：<a href="https://apps.apple.com/redeem?ctx=offercodes&amp;id=6843543011&amp;code=WHISPER2027" target="_blank" rel="noopener noreferrer">https://apps.apple.com/redeem?ctx=offercodes&amp;id=6843543011&amp;code=WHISPER2027</a> （或在 App Store 兑换码 <code>WHISPER2027</code>）</li>
+</ul>
+<p>之所以没有做免费增值广告、也没有做一次性买断，是因为这类产品最核心的承诺就是<strong>长期稳定运行与真实邮件/推送通道维护</strong>，无追踪无广告、靠透明的年费养活基础设施是最诚实的方式。</p>
+<p>欢迎大家体验本地加密与收件人拆封演练视角，任何关于威胁模型、极端边界或交互上的建议我都会认真回复跟进！</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>快到年底了，这两天顺手整理自己一年攒下来的冷钱包、港美股账户、服务器域名和家里重要证件，又想起站里经常有人讨论的那个问题：「如果突然联系不上自己，这些东西怎么交给完全不懂技术的家人？」</p>
+<p>昨晚我真拉着家属做了一次 5 分钟的桌面推演：<strong>假设从今晚起连续 30 天完全联系不上我，你试着找出家里的应急资金、主要账户线索，并且保证不被钓鱼网站骗走。</strong></p>
+<p>结果比我想的还要糟糕，几乎第一步就卡住了：</p>
+<ol>
+<li><strong>密码管理器走不通</strong>：很多朋友推荐 1Password / Bitwarden 的紧急访问，但前提是你的父母或伴侣也得装这个软件、记住他们自己的主密码；更要命的是，一旦打开，几百条技术账号、NAS/服务器后台、API Key、派生路径一股脑涌出来，不懂技术的人第一反应是慌乱，甚至在搜索“怎么导出钱包”时点进假网站。</li>
+<li><strong>系统自带联系人太粗暴（无法选择性分仓）</strong>：iOS 自带的联系人机制不仅需要繁琐证明文件，而且一旦开启，等于把整台手机所有的照片、备忘录和私人痕迹全盘敞开——很多技术人其实需要的是**「选择性分仓留存」：把冷钱包与家庭账目给伴侣、NAS/服务器域名交接给搭档、心里话单独留给父母**，互不混杂。</li>
+<li><strong>自建定时邮件脚本不敢用</strong>：最怕误触发。万一只是出差断网、住院，或者手机丢了暂时登不上 Apple ID，脚本把敏感线索提前发出去，直接社死。</li>
+</ol>
+<p>折腾了一圈没找到满意的，干脆按自己心目中「既符合密码学洁癖、又能让长辈零门槛拆封」的标准，独立开发了 <strong>密语（Secret Whisper）</strong>，刚完成 2.0 重构并在国区与海外 App Store 同步上架。</p>
+
+核心架构与安全边界（欢迎安全圈的 V 友审视拍砖）
+<p>我自己的底线是：<strong>哪怕有一天我的服务器被拖库，攻击者也绝对拿不到任何一行明文或口令。</strong></p>
+<ol>
+<li>
+<p><strong>本机端到端零知识封存</strong>：<br />
+标题和正文在离开 iPhone 之前，使用内置的 <code>libsodium</code>（<code>XChaCha20-Poly1305</code>）在本地完成加密；收件人解密密钥由 <code>Argon2id</code> 从 5 个离线口令词派生。联系人口令和你的恢复码<strong>永远不会上传服务器</strong>。<br />
+（完整加密与拆封交互图解可以直接看这里：<a href="https://secretwhisper.app/security?lang=zh-Hans" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/security?lang=zh-Hans</a> ）</p>
+</li>
+<li>
+<p><strong>「半把钥匙法则」（不把裸助记词放到任何云端）</strong>：<br />
+我自己在产品里也明确建议大家：<strong>不要把 24 个明文助记词直接敲进任何联网设备</strong>。最稳妥的姿势是：金属助记词板藏在家里物理暗处；在密语里封存**「它在哪个抽屉、第 25 个 Passphrase 提示、绝对不要输进网页的防骗铁律，以及哪位靠谱朋友能电话指导操作」**。</p>
+</li>
+<li>
+<p><strong>平时绝对零打扰 + 7 天冷静期 + 丢手机免 Apple ID 紧急冻结</strong>：</p>
+<ul>
+<li>添加联系人时<strong>不会发任何邀请或通知</strong>（免去平时跟家人开口聊这个话题的尴尬）。</li>
+<li>平时每 14 天在 iPhone 点一下签到（支持 Apple Watch 表盘与锁屏灵动岛只读看倒计时，远行前可一键暂停）。</li>
+<li>就算真的忙忘错过 14 天，也会先进入<strong>整整 7 天的冷静期</strong>——这 7 天里<strong>一封邮件都不会发</strong>，随时刷个 Face ID 就能按停。</li>
+<li>极端情况：假如你手机丢了、连 Apple 账号双重验证都登不进去怎么办？用你打印留存的<strong>黑曜金个人恢复卡</strong>，在任何浏览器打开 <code>https://secretwhisper.app/freeze</code> 做本地非对称挑战签名，无需登录即可直接紧急冻结。</li>
+</ul>
+</li>
+<li>
+<p><strong>收件人零门槛（线下双色信物卡 PDF）</strong>：<br />
+触发后家人收到的邮件不需要下载任何 App、也不用注册账号。拿手机浏览器扫一下你提前打印留在抽屉里的<strong>深松青托付卡</strong>二维码，输入卡上的 5 个词，直接在浏览器本地（WebCrypto / WASM）解密出一封宣纸排版的信。</p>
+</li>
+</ol>
+
+一个 60 秒本地小工具（不用下载也能先测测盲区）
+<p>很多人下载了这类工具后面对空白页不知道第一封该写什么。我顺手在官网做了一个纯浏览器本地运行（<code>CSP: default-src 'none'</code>，零网络请求）的 <strong>60 秒失联桌面推演工具</strong>，勾选几项就能自动拼好一份「半把钥匙」填空大纲：</p>
+<ul>
+<li><strong>60 秒桌面推演（零上传）</strong>：<a href="https://secretwhisper.app/check?lang=zh-Hans&amp;src=v2ex_launch" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/check?lang=zh-Hans&amp;src=v2ex_launch</a></li>
+<li><strong>官网与 30 秒短片《希望它永远不被打开》</strong>：<a href="https://secretwhisper.app/?lang=zh-Hans&amp;src=v2ex_launch" target="_blank" rel="noopener noreferrer">https://secretwhisper.app/?lang=zh-Hans&amp;src=v2ex_launch</a></li>
+<li><strong>App Store 下载（免费下载与本地拆封演练；云端守护原价国区 ¥148/年、美区 $19.99/年，随时可取消）</strong>：<a href="https://apps.apple.com/app/id6843543011?ct=v2ex_launch&amp;mt=8" target="_blank" rel="noopener noreferrer">https://apps.apple.com/app/id6843543011?ct=v2ex_launch&amp;mt=8</a></li>
+<li><strong>V 友 / 2027 创世早鸟礼遇（限量 500 份，2027-01-10 截止）</strong>：首年约 6 折 <strong><code>¥88</code>（美区 <code>$11.99</code>，次年恢复原价）</strong>，直接点击 Apple 官方一键兑换链接即可生效：<a href="https://apps.apple.com/redeem?ctx=offercodes&amp;id=6843543011&amp;code=WHISPER2027" target="_blank" rel="noopener noreferrer">https://apps.apple.com/redeem?ctx=offercodes&amp;id=6843543011&amp;code=WHISPER2027</a> （或在 App Store 兑换码 <code>WHISPER2027</code>）</li>
+</ul>
+<p>之所以没有做免费增值广告、也没有做一次性买断，是因为这类产品最核心的承诺就是<strong>长期稳定运行与真实邮件/推送通道维护</strong>，无追踪无广告、靠透明的年费养活基础设施是最诚实的方式。</p>
+<p>欢迎大家体验本地加密与收件人拆封演练视角，任何关于威胁模型、极端边界或交互上的建议我都会认真回复跟进！</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">9</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">levelworm</span>
+        <span>#1</span>
+        <span>2026/12/20 20:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>没这么麻烦，所有网站都记住密码，到时候一个个打开就行了🤣</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404828"><p>没这么麻烦，所有网站都记住密码，到时候一个个打开就行了🤣</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404828">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404828" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">seandong</span>
+        <span>#2</span>
+        <span>2026/12/20 21:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/levelworm" target="_blank" rel="noopener noreferrer">levelworm</a> 哈哈前提是电脑没锁屏 + Cookie 没过期 + 券商/钱包不弹手机验证码 😂 之前真试过一次，手机一重启锁死面容 ID，直接全卡在第一步了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404857"><p>@<a href="/member/levelworm" target="_blank" rel="noopener noreferrer">levelworm</a> 哈哈前提是电脑没锁屏 + Cookie 没过期 + 券商/钱包不弹手机验证码 😂 之前真试过一次，手机一重启锁死面容 ID，直接全卡在第一步了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404857">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404857" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hfJ433</span>
+        <span>#3</span>
+        <span>2026/12/20 21:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>现在面容 id，有锁屏密码好像也打不开应用</p>
+<p>比如我微信如果加了面容 id 锁，没面容就一直弹，然后错误，输入密码，又要面容</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404872"><p>现在面容 id，有锁屏密码好像也打不开应用</p>
+<p>比如我微信如果加了面容 id 锁，没面容就一直弹，然后错误，输入密码，又要面容</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404872">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404872" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">shmilypeter</span>
+        <span>#4</span>
+        <span>2026/12/20 23:28</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>给 OP 提一个建议，可以分成两种用户场景，一种是进篱笆子身陷囹圄，另一种是魂飞魄散身死道消，两种不同情形的处理逻辑是不一样的。</p>
+<p>另外建议把 30 天换成 37 天，对于前一种情况，最长 37 天内要么不起诉决定书要么取保候审，超过 37 天基本就是批捕。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404974"><p>给 OP 提一个建议，可以分成两种用户场景，一种是进篱笆子身陷囹圄，另一种是魂飞魄散身死道消，两种不同情形的处理逻辑是不一样的。</p>
+<p>另外建议把 30 天换成 37 天，对于前一种情况，最长 37 天内要么不起诉决定书要么取保候审，超过 37 天基本就是批捕。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404974">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404974" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">renmu</span>
+        <span>#5</span>
+        <span>2026/12/20 23:32</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>可以试试找个纸记一下</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404978"><p>可以试试找个纸记一下</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404978">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404978" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">iixy</span>
+        <span>#6</span>
+        <span>2026/12/20 23:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>AI 文</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404987"><p>AI 文</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404987">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404987" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hallDrawnel</span>
+        <span>#7</span>
+        <span>2026/12/20 23:41</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>我的做法是写纸上。这个问题的解法就不能从 APP 之类的出发。而且需要定期打印这些银行和券商 app 的操作截图，弄到纸上。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18404990"><p>我的做法是写纸上。这个问题的解法就不能从 APP 之类的出发。而且需要定期打印这些银行和券商 app 的操作截图，弄到纸上。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18404990">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18404990" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">tcpdump</span>
+        <span>#8</span>
+        <span>2026/12/21 00:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>不会都盼着吧</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18405023"><p>不会都盼着吧</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18405023">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18405023" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">levelworm</span>
+        <span>#9</span>
+        <span>2026/12/21 00:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/seandong" target="_blank" rel="noopener noreferrer">seandong</a> 哈哈的确如此。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18405042"><p>@<a href="/member/seandong" target="_blank" rel="noopener noreferrer">seandong</a> 哈哈的确如此。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18405042">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266096#reply18405042" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
