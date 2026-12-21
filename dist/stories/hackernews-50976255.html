@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Block Anthropic traffic from your websites | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-21/">返回日报</a>
+      <div class="source-chip">Hacker News #7</div>
+      <h1>Block Anthropic traffic from your websites</h1>
+      <p class="original-title">Block Anthropic traffic from your websites</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 ashbreaker</span>
+        <span>热度 1530</span>
+        <span>回复 618</span>
+        <span>2026/12/20 20:37</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=50976255" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://github.com/LEXUGE/robotic" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-50976255.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>BranchesTagsLatest commitHistory1 CommitFolders and filesNameNameLast commit messageLast commit dateREADME.mdREADME.mdRepository files navigationREADMERemoved AboutBlock known Anthropic source networksResourcesReadmeActivityStars827 starsWatchers3 watchingForks231 forksReport repositoryReleasesPackagesContributors</li></ul>
+      
+      <p class="reason">命中 1 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">catab</span>
+        
+        <span>2026/12/20 20:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Hello!<p>(Full disclosure: I am the author. No AI used to create this post. No AI used to create AI-drop.)</p><p>Or use AI-drop (GPL) and block all misbehaving crawlers.
+<a href="https://rocketgit.com/user/catalinux/ai-drop" target="_blank" rel="noopener noreferrer">https://rocketgit.com/user/catalinux/ai-drop</a></p><p>Presentation:
+<a href="https://rocketgit.com/user/catalinux/ai-drop/artefacts/download/docs/pre1.pdf" target="_blank" rel="noopener noreferrer">https://rocketgit.com/user/catalinux/ai-drop/artefacts/downl...</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50976340">Hello!<p>(Full disclosure: I am the author. No AI used to create this post. No AI used to create AI-drop.)</p><p>Or use AI-drop (GPL) and block all misbehaving crawlers.
+<a href="https://rocketgit.com/user/catalinux/ai-drop" target="_blank" rel="noopener noreferrer">https://rocketgit.com/user/catalinux/ai-drop</a></p><p>Presentation:
+<a href="https://rocketgit.com/user/catalinux/ai-drop/artefacts/download/docs/pre1.pdf" target="_blank" rel="noopener noreferrer">https://rocketgit.com/user/catalinux/ai-drop/artefacts/downl...</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50976340">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50976340" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">Yajirobe</span>
+        
+        <span>2026/12/20 21:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Why block Anthropic and not OpenAI?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50976661">Why block Anthropic and not OpenAI?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50976661">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50976661" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">celestialcheese</span>
+        
+        <span>2026/12/21 08:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">OpenAI's free user base can contribute a significant amount of traffic to websites (at least the ones I'm involved with).<p>We don't block OpenAI crawlers for the same reason we didn't block google crawlers, mutual exchange of value.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50983398">OpenAI's free user base can contribute a significant amount of traffic to websites (at least the ones I'm involved with).<p>We don't block OpenAI crawlers for the same reason we didn't block google crawlers, mutual exchange of value.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50983398">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50983398" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">zwnzero</span>
+        
+        <span>2026/12/20 22:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I wonder about this as well, people should want to block all AI giants, everything else is just being a hypocrite.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50977471">I wonder about this as well, people should want to block all AI giants, everything else is just being a hypocrite.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50977471">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50977471" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">celsoazevedo</span>
+        
+        <span>2026/12/21 04:54</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Most people usually don't operate with that "all or nothing" mentality.<p>You worry about some problems, but not all. You support some causes, but not all. Many companies are bad and you probably avoid some, but you don't stop using them all. And so on.</p><p>If one company is, in your eyes, worse than the other, then I don't see why you can't act differently towards them. You don't have to, of course, but not sure what's there to wonder about when most (if not all) make similar decisions all the time.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981571">Most people usually don't operate with that "all or nothing" mentality.<p>You worry about some problems, but not all. You support some causes, but not all. Many companies are bad and you probably avoid some, but you don't stop using them all. And so on.</p><p>If one company is, in your eyes, worse than the other, then I don't see why you can't act differently towards them. You don't have to, of course, but not sure what's there to wonder about when most (if not all) make similar decisions all the time.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981571">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981571" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2026/12/21 06:06</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50982340"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50982340">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50982340" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">catlifeonmars</span>
+        
+        <span>2026/12/21 02:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It’s more effective to single one company out. If you target an entire industry you make the competitors join forces. If you target one company, then it becomes expedient for competitors to distance themselves. Divide and conquer is a tried and true tactic.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50980260">It’s more effective to single one company out. If you target an entire industry you make the competitors join forces. If you target one company, then it becomes expedient for competitors to distance themselves. Divide and conquer is a tried and true tactic.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50980260">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50980260" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Capricorn2481</span>
+        
+        <span>2026/12/21 03:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I don't think that applies here at all.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50980488">I don't think that applies here at all.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50980488">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50980488" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">catlifeonmars</span>
+        
+        <span>2026/12/21 04:18</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">How so? Do you mean that this sort of dynamic doesn’t exist between OpenAI and Anthropic or that you don’t think it’s intentional? I can buy the latter, but not the former.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981170">How so? Do you mean that this sort of dynamic doesn’t exist between OpenAI and Anthropic or that you don’t think it’s intentional? I can buy the latter, but not the former.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981170">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981170" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">squidmaster</span>
+        
+        <span>2026/12/21 05:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">When you're targetting only one of a virtually identical duopoly, it makes you seem unserious.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50982184">When you're targetting only one of a virtually identical duopoly, it makes you seem unserious.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50982184">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50982184" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">akst</span>
+        
+        <span>2026/12/21 04:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It’s about targeting specific behaviour</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981181">It’s about targeting specific behaviour</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981181">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981181" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">spwa4</span>
+        
+        <span>2026/12/21 04:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">But Anthropic was willing to illegally download "hundreds of millions" (their words, not mine) of books without license, to get ahead.<p>Obviously a block won't work.</p><p>THEY will block you from scraping them, for alignment reasons though. You see, if you develop a good AI, it won't be moral ... (the "Taliban argument"). It's only moral if they do it.</p><p>How that morality applies to them stealing intellectual property from literally everyone else and then effectively reproducing it and selling the reproductions (ie. the models outputs), Claude will find endless excuses not to answer, except for reminding you you can't do that to them.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981197">But Anthropic was willing to illegally download "hundreds of millions" (their words, not mine) of books without license, to get ahead.<p>Obviously a block won't work.</p><p>THEY will block you from scraping them, for alignment reasons though. You see, if you develop a good AI, it won't be moral ... (the "Taliban argument"). It's only moral if they do it.</p><p>How that morality applies to them stealing intellectual property from literally everyone else and then effectively reproducing it and selling the reproductions (ie. the models outputs), Claude will find endless excuses not to answer, except for reminding you you can't do that to them.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981197">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981197" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">akst</span>
+        
+        <span>2026/12/21 10:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The question I’m replying to is why Anthropic in particular, why not all labs. I think it’s clear Anthropic is behaving notably different from other labs.<p>If you’re not convinced or don’t believe it’s grounds for such a reaction, then sure don’t participate.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50984593">The question I’m replying to is why Anthropic in particular, why not all labs. I think it’s clear Anthropic is behaving notably different from other labs.<p>If you’re not convinced or don’t believe it’s grounds for such a reaction, then sure don’t participate.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50984593">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50984593" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zzzeek</span>
+        
+        <span>2026/12/21 00:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">a lot of us use AI.  Anthropic's current take is to make it <i>harder</i> for developers to use AI by pushing legislation that would effectively ban open weight models and by crippling their own models to block people doing security / LLM research of their own.<p>google and openai AFAIK aren't doing this kind of thing.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50978528">a lot of us use AI.  Anthropic's current take is to make it <i>harder</i> for developers to use AI by pushing legislation that would effectively ban open weight models and by crippling their own models to block people doing security / LLM research of their own.<p>google and openai AFAIK aren't doing this kind of thing.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50978528">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50978528" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zwnzero</span>
+        
+        <span>2026/12/21 01:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'd be surprised if Anthropic falls, that OpenAI or Google wont opt for their market position. You gotta tame the whole flock.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50978912">I'd be surprised if Anthropic falls, that OpenAI or Google wont opt for their market position. You gotta tame the whole flock.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50978912">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50978912" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dofm</span>
+        
+        <span>2026/12/21 05:14</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If Anthropic falls, OpenAI already will have.<p>A pox on both their houses, but OpenAI has the worse business, is heading towards a down round at best.</p><p>Both these businesses are expecting a tough 2027 in terms of commitments they made. There is a meaningful chance that OpenAI has a different shape (and a different CEO and CFO) by the end of next year.</p><p>Anthropic will make it through 2027, but I suspect part of that will involve a new bit of expedient philosophical gymnastics regarding whether they are willing to be used for US military purposes. They might need a government backstop in 2028 but there is no way they get that without figuring out how to thread that needle.</p><p>I think all the evidence suggests that Anthropic is developing the "we're never really wrong even when we believe the opposite of what we said last week" mindset of a cult (as well, ironically, as some aspects of a cult's leadership). So my 2027 bet is that they thread that needle.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981809">If Anthropic falls, OpenAI already will have.<p>A pox on both their houses, but OpenAI has the worse business, is heading towards a down round at best.</p><p>Both these businesses are expecting a tough 2027 in terms of commitments they made. There is a meaningful chance that OpenAI has a different shape (and a different CEO and CFO) by the end of next year.</p><p>Anthropic will make it through 2027, but I suspect part of that will involve a new bit of expedient philosophical gymnastics regarding whether they are willing to be used for US military purposes. They might need a government backstop in 2028 but there is no way they get that without figuring out how to thread that needle.</p><p>I think all the evidence suggests that Anthropic is developing the "we're never really wrong even when we believe the opposite of what we said last week" mindset of a cult (as well, ironically, as some aspects of a cult's leadership). So my 2027 bet is that they thread that needle.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981809">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981809" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zzzeek</span>
+        
+        <span>2026/12/21 02:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">anthropic's position is partially a "market" position and partially a "we're fucking crazy EA's" position.   also if their strategy causes that much of a failure, openai wouldn't want to replicate it</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50979905">anthropic's position is partially a "market" position and partially a "we're fucking crazy EA's" position.   also if their strategy causes that much of a failure, openai wouldn't want to replicate it</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50979905">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50979905" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">devmor</span>
+        
+        <span>2026/12/21 04:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">100%, part of the equation a lot of people do not grasp or even know about is that Anthropic is run by and staffed by religious extremists. Their mission is intrinsically tied to using venture capital and the market, but their motivations lie elsewhere.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981103">100%, part of the equation a lot of people do not grasp or even know about is that Anthropic is run by and staffed by religious extremists. Their mission is intrinsically tied to using venture capital and the market, but their motivations lie elsewhere.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981103">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981103" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zwnzero</span>
+        
+        <span>2026/12/21 05:10</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I mean you could say the same about Palantir, given Thiel thinks he's fighting the devil. Still doesn't make people protest this hard against Palantir.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50981767">I mean you could say the same about Palantir, given Thiel thinks he's fighting the devil. Still doesn't make people protest this hard against Palantir.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50981767">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50981767" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">devmor</span>
+        
+        <span>2026/12/21 08:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Palantir isn’t visibly a part of their every day lives.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-50983303">Palantir isn’t visibly a part of their every day lives.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-50983303">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=50983303" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>栖图 Qitu：一个能自部署的图床，个人版免费开源，支持对象存储/AI 审核/多用户 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-21/">返回日报</a>
+      <div class="source-chip">V2EX #1</div>
+      <h1>栖图 Qitu：一个能自部署的图床，个人版免费开源，支持对象存储/AI 审核/多用户</h1>
+      <p class="original-title">栖图 Qitu：一个能自部署的图床，个人版免费开源，支持对象存储/AI 审核/多用户</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 slove</span>
+        <span>热度 2</span>
+        <span>回复 2</span>
+        <span>2026/12/21 22:28</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1266446" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1266446.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>各位大佬好，分享一个自己做的图床系统：栖图 Qitu —— 图片栖身之处。</li><li>起因很简单：博客、论坛、笔记里贴图，第三方图床怕跑路、怕删图、怕限速；现成的开源图床要么界面老旧，要么功能缺一块。干脆自己写了一个，图片和数据都放在自己服务器上，链接长久有效。</li></ul>
+      
+      <p class="reason">命中 5 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>各位大佬好，分享一个自己做的图床系统：<strong>栖图 Qitu —— 图片栖身之处</strong>。</p>
+<p>起因很简单：博客、论坛、笔记里贴图，第三方图床怕跑路、怕删图、怕限速；现成的开源图床要么界面老旧，要么功能缺一块。干脆自己写了一个，图片和数据都放在自己服务器上，链接长久有效。</p>
+<ul>
+<li>官网：<a href="https://slove.github.io/qitu/" target="_blank" rel="noopener noreferrer">https://slove.github.io/qitu/</a></li>
+<li>演示站：<a href="https://img.cangbao.ge" target="_blank" rel="noopener noreferrer">https://img.cangbao.ge</a> （演示账号 <code>demo@qitu.example</code> / <code>qitu-demo</code>，登录即可试上传，演示站已开启专业版体验）</li>
+<li>开源仓库：<a href="https://github.com/slove/qitu" target="_blank" rel="noopener noreferrer">https://github.com/slove/qitu</a></li>
+</ul>
+<p></p>
+界面
+<p>前台是画廊式排版，暖白底、宋体标题，图片本身是主角；后台和前台同一套风格，不是那种千篇一律的后台模板。明暗主题、小屏适配都有。</p>
+<p></p>
+<p></p>
+<p></p>
+功能
+<ul>
+<li>上传：拖拽 / 点击 / 粘贴、URL 远程抓取（带 SSRF 防护），内容哈希去重，自动缩略图、转 WebP、去 EXIF</li>
+<li>直链 + Markdown / HTML / BBCode 四种引用格式，公开/私有隔离，相册整册分享</li>
+<li>API 令牌（可限权限范围：仅上传 / 上传+列表 / 全部），适合接 PicGo、Typora、脚本</li>
+<li>防盗链（Referer 白名单）、多域名、CDN 缓存时长可调</li>
+<li>审核：人工队列 + 举报处理 + AI 预审（自备 OpenAI 兼容视觉接口，填 Base URL / 模型 / Key 即可）、新用户观察期、游客上传开关</li>
+<li>用户管理（配额、封禁、重置密码）、访问统计（30 天趋势、热门图片、来源排行）</li>
+<li>技术栈：Node.js 单服务 + SQLite，依赖极少；备份就是拷一个数据卷</li>
+</ul>
+个人版 vs 专业版
+
+
+
+
+个人版（免费）
+专业版（尝鲜价 ¥98 一次买断）
+
+
+
+
+授权
+AGPL-3.0 开源
+商业授权，终身使用，无订阅无续费
+
+
+用户
+单管理员
+多用户与开放注册
+
+
+存储
+本地存储
+对象存储 S3 / R2 / OSS / COS（后台填 Endpoint/Bucket/密钥即用）
+
+
+域名
+本站域名
+自定义图片域名 / CDN、多域名
+
+
+API 令牌
+1 个
+不限
+
+
+水印 / 高级防盗链
+—
+✓
+
+
+AI 审核 / 访问统计
+基础统计
+✓
+
+
+品牌标识
+保留栖图标识
+可去除（白标）
+
+<p>专业版不是订阅，也不是卖配额，就是把系统本身买断：授权码不过期，一份授权最多同时激活 3 套部署（比如正式站 + 测试站 + 备用站），每套可绑多个域名，换服务器用同一授权码重新激活即可。</p>
+<p>也可以先装个人版用着，后台左下角有升级入口，付完授权码发到邮箱，回后台「授权」页填码激活。</p>
+<p></p>
+部署
+<p>Docker 一键，几分钟的事：</p>
+<pre><code>git clone https://github.com/slove/qitu.git qitu &amp;&amp; cd qitu
+cp .env.example .env
+# 编辑 .env：SESSION_SECRET 改成长随机串，ADMIN_* 改成你的管理员账号
+# 编辑 Caddyfile：把 img.example.com 换成你的域名
+docker compose up -d --build
+</code></pre>
+<p>自带 Caddy 反代自动申请 HTTPS；服务器已有 Nginx/宝塔的，只起应用服务自行反代到 <code>127.0.0.1:3000</code> 即可，仓库里有示例配置。</p>
+常见问题
+<p><strong>和 Lsky Pro 等老牌图床比有什么不同？</strong><br />
+界面和体验是主要差异，功能上该有的都有（对象存储、多用户、审核、统计）。个人版完全免费开源，先装来试，不合适删掉就是。</p>
+<p><strong>专业版以后会涨价/变订阅吗？</strong><br />
+不会。买断就是买断，授权码不过期。尝鲜价 ¥98 是首发价，后续可能调整，但已购买的不受影响。</p>
+<p><strong>数据安全吗？会不会偷偷回传？</strong><br />
+个人版代码全部开源可审计；专业版授权校验只在激活时联网验证授权码，图片和数据都在你自己服务器/对象存储里。</p>
+最后
+<p>项目刚发布，欢迎试用、提 Issue、拍砖。演示站可以直接登录试上传（单文件限 5MB，演示图片 24 小时自动清理）。</p>
+<p>官网：<a href="https://slove.github.io/qitu/" target="_blank" rel="noopener noreferrer">https://slove.github.io/qitu/</a> ｜ 演示：<a href="https://img.cangbao.ge" target="_blank" rel="noopener noreferrer">https://img.cangbao.ge</a> ｜ 仓库：<a href="https://github.com/slove/qitu" target="_blank" rel="noopener noreferrer">https://github.com/slove/qitu</a></p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>各位大佬好，分享一个自己做的图床系统：<strong>栖图 Qitu —— 图片栖身之处</strong>。</p>
+<p>起因很简单：博客、论坛、笔记里贴图，第三方图床怕跑路、怕删图、怕限速；现成的开源图床要么界面老旧，要么功能缺一块。干脆自己写了一个，图片和数据都放在自己服务器上，链接长久有效。</p>
+<ul>
+<li>官网：<a href="https://slove.github.io/qitu/" target="_blank" rel="noopener noreferrer">https://slove.github.io/qitu/</a></li>
+<li>演示站：<a href="https://img.cangbao.ge" target="_blank" rel="noopener noreferrer">https://img.cangbao.ge</a> （演示账号 <code>demo@qitu.example</code> / <code>qitu-demo</code>，登录即可试上传，演示站已开启专业版体验）</li>
+<li>开源仓库：<a href="https://github.com/slove/qitu" target="_blank" rel="noopener noreferrer">https://github.com/slove/qitu</a></li>
+</ul>
+<p></p>
+界面
+<p>前台是画廊式排版，暖白底、宋体标题，图片本身是主角；后台和前台同一套风格，不是那种千篇一律的后台模板。明暗主题、小屏适配都有。</p>
+<p></p>
+<p></p>
+<p></p>
+功能
+<ul>
+<li>上传：拖拽 / 点击 / 粘贴、URL 远程抓取（带 SSRF 防护），内容哈希去重，自动缩略图、转 WebP、去 EXIF</li>
+<li>直链 + Markdown / HTML / BBCode 四种引用格式，公开/私有隔离，相册整册分享</li>
+<li>API 令牌（可限权限范围：仅上传 / 上传+列表 / 全部），适合接 PicGo、Typora、脚本</li>
+<li>防盗链（Referer 白名单）、多域名、CDN 缓存时长可调</li>
+<li>审核：人工队列 + 举报处理 + AI 预审（自备 OpenAI 兼容视觉接口，填 Base URL / 模型 / Key 即可）、新用户观察期、游客上传开关</li>
+<li>用户管理（配额、封禁、重置密码）、访问统计（30 天趋势、热门图片、来源排行）</li>
+<li>技术栈：Node.js 单服务 + SQLite，依赖极少；备份就是拷一个数据卷</li>
+</ul>
+个人版 vs 专业版
+
+
+
+
+个人版（免费）
+专业版（尝鲜价 ¥98 一次买断）
+
+
+
+
+授权
+AGPL-3.0 开源
+商业授权，终身使用，无订阅无续费
+
+
+用户
+单管理员
+多用户与开放注册
+
+
+存储
+本地存储
+对象存储 S3 / R2 / OSS / COS（后台填 Endpoint/Bucket/密钥即用）
+
+
+域名
+本站域名
+自定义图片域名 / CDN、多域名
+
+
+API 令牌
+1 个
+不限
+
+
+水印 / 高级防盗链
+—
+✓
+
+
+AI 审核 / 访问统计
+基础统计
+✓
+
+
+品牌标识
+保留栖图标识
+可去除（白标）
+
+<p>专业版不是订阅，也不是卖配额，就是把系统本身买断：授权码不过期，一份授权最多同时激活 3 套部署（比如正式站 + 测试站 + 备用站），每套可绑多个域名，换服务器用同一授权码重新激活即可。</p>
+<p>也可以先装个人版用着，后台左下角有升级入口，付完授权码发到邮箱，回后台「授权」页填码激活。</p>
+<p></p>
+部署
+<p>Docker 一键，几分钟的事：</p>
+<pre><code>git clone https://github.com/slove/qitu.git qitu &amp;&amp; cd qitu
+cp .env.example .env
+# 编辑 .env：SESSION_SECRET 改成长随机串，ADMIN_* 改成你的管理员账号
+# 编辑 Caddyfile：把 img.example.com 换成你的域名
+docker compose up -d --build
+</code></pre>
+<p>自带 Caddy 反代自动申请 HTTPS；服务器已有 Nginx/宝塔的，只起应用服务自行反代到 <code>127.0.0.1:3000</code> 即可，仓库里有示例配置。</p>
+常见问题
+<p><strong>和 Lsky Pro 等老牌图床比有什么不同？</strong><br />
+界面和体验是主要差异，功能上该有的都有（对象存储、多用户、审核、统计）。个人版完全免费开源，先装来试，不合适删掉就是。</p>
+<p><strong>专业版以后会涨价/变订阅吗？</strong><br />
+不会。买断就是买断，授权码不过期。尝鲜价 ¥98 是首发价，后续可能调整，但已购买的不受影响。</p>
+<p><strong>数据安全吗？会不会偷偷回传？</strong><br />
+个人版代码全部开源可审计；专业版授权校验只在激活时联网验证授权码，图片和数据都在你自己服务器/对象存储里。</p>
+最后
+<p>项目刚发布，欢迎试用、提 Issue、拍砖。演示站可以直接登录试上传（单文件限 5MB，演示图片 24 小时自动清理）。</p>
+<p>官网：<a href="https://slove.github.io/qitu/" target="_blank" rel="noopener noreferrer">https://slove.github.io/qitu/</a> ｜ 演示：<a href="https://img.cangbao.ge" target="_blank" rel="noopener noreferrer">https://img.cangbao.ge</a> ｜ 仓库：<a href="https://github.com/slove/qitu" target="_blank" rel="noopener noreferrer">https://github.com/slove/qitu</a></p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">2</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">xiaoz</span>
+        <span>#1</span>
+        <span>2026/12/21 23:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>加油，我之前也搞了个图床，有 8 年多了，地址就不发了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18409138"><p>加油，我之前也搞了个图床，有 8 年多了，地址就不发了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18409138">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266446#reply18409138" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Naco</span>
+        <span>#2</span>
+        <span>2026/12/21 23:12</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>看上去很不错，本来想部署一套试试，然后突然发现其实没有需求…… 先收藏吧</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18409143"><p>看上去很不错，本来想部署一套试试，然后突然发现其实没有需求…… 先收藏吧</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18409143">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1266446#reply18409143" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
