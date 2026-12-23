@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分享一个自用 Agent 工作台，支持原生的御三家 CLI，极简&amp;极低资源占用，支持远程，说话好听，不教你做事 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-23/">返回日报</a>
+      <div class="source-chip">V2EX #6</div>
+      <h1>分享一个自用 Agent 工作台，支持原生的御三家 CLI，极简&amp;极低资源占用，支持远程，说话好听，不教你做事</h1>
+      <p class="original-title">分享一个自用 Agent 工作台，支持原生的御三家 CLI，极简&amp;极低资源占用，支持远程，说话好听，不教你做事</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 winkidney</span>
+        <span>热度 0</span>
+        <span>回复 0</span>
+        <span>2026/12/23 23:55</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1267108" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1267108.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>除了截图的内容外，其余都是我手写的：）</li><li>分享一个自用的 Agent 工作台吧，自用迭代了一段时间，大概一百多个版本，虽然 AI 时代代码变得廉价，不用上自己造一个自己用的工具用都不好意思，但还是分享下这个工具，看能不能找到一些同好？</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>除了截图的内容外，其余都是我手写的：）</p>
+<p>分享一个自用的 Agent 工作台吧，自用迭代了一段时间，大概一百多个版本，虽然 AI 时代代码变得廉价，不用上自己造一个自己用的工具用都不好意思，但还是分享下这个工具，看能不能找到一些同好？</p>
+我的痛点
+<ul>
+<li>同时用御三家，不想绑定哪家</li>
+<li>ADHD，可以开七八个 CLI （ Terminal ），需要来回切，比较繁琐</li>
+<li>找不到默认按 workspace 组织工作的客户端（ like GPT GUI ），很多满足我其他要求的客户端，都是按 git 仓库做工作单元</li>
+<li>带娃，要用手机操控 Agent，或者出去吃饭忍不住要看看并指点一下江山，需要很好支持远程访问</li>
+<li>预览：看改好的页面、图片或代码，用 CLI 做不到，GUI 客户端又一堆 BUG，到处拉屎，且内存占用极高（还经常不会回收）</li>
+<li>定时任务不好用，Agent 是一等公民，费 token</li>
+<li>想弄个 bot，但是都是单独的产品，无法满足直接复用现有服务</li>
+<li>顺便维一个自己的小知识库，学东西，也积累自己和 Agent 交互的习惯</li>
+<li>方便的同步：将 Agent 使用习惯在不同机器上融合</li>
+</ul>
+一些好用的，我爱用的特点
+<ul>
+<li>极简，且不会强行教你做事：几乎无学习成本，会新建会话就会用，跟 CLI 一致的习惯 <code>/command</code> 和 <code>$skill</code> 都和 CLI 一样</li>
+<li>side-chat/btw/fork 等都可以方便的使用，原生支持</li>
+<li>远程友好：我自用 CF Tunnel 在手机用，很好用</li>
+<li>自带多媒体和网页预览</li>
+<li>我的 Bot （Moss），帮我创建一切机器人，并可以和其他机器人和 session 相互感知</li>
+<li>一个 Git 仓库实现跨机器管理，你可以多台机器运行它使用同一个仓库，几乎不会发生冲突，习惯一键同步，且能够保持每个机器自己的习惯</li>
+<li>很多用心打磨的交互和细节，用了就知道，非一天就 Vibe 的 AI Slop</li>
+<li>定时任务：脚本是一等公民，脚本决定是否调用 Agent 来处理信息</li>
+</ul>
+<p><strong>Magi Dock</strong>: GitHub: <a href="https://github.com/SlassGear/magi-dock" target="_blank" rel="noopener noreferrer">https://github.com/SlassGear/magi-dock</a> ，现在发个公开版出来给大家试试。</p>
+界面截图与日常用例
+1. 御三家同屏 + 按 Workspace 组织，多开七八个也不迷路
+<p>直接在一个多仓库工作区根目录（<code>acme-studio/</code>，底下挂着 <code>api/</code>、<code>web/</code>、<code>shared-types/</code>、<code>docs/</code>）开会话。Claude Code、Codex、Antigravity 的会话全在同一个项目树下，跨仓库改代码的会话自动标出 <code>↗ api, web</code> 并关联到对应子目录；中间 11 步工具调用默认折成一行（随时点开或 <code>Ctrl+O</code> 看 diff），平时只看干净的结论，只有真卡在审批或提问时才亮琥珀色铃铛。</p>
+<p><a href="https://i.imgur.com/OALIyXs.png" target="_blank" rel="noopener noreferrer"></a></p>
+2. 跟 CLI 一致的习惯：<code>/</code> 命令、<code>$skill</code>、<code>/btw</code> 和 <code>/fork</code>
+<p>不需要重新学一套概念，会新建会话就能用。输入框打 <code>/</code> 直接调出 <code>/btw</code>（右侧开 side-chat 问旁路问题，不打断当前任务）、<code>/fork</code>（分叉出新会话试另一种方案）、<code>/plan</code>、<code>/s</code> 常用片段，以及各 CLI 自己的命令和 <code>$skill</code>。所有记录仍留在原生 CLI 目录里，随时一键复制 <code>--resume</code> 回终端接着跑。</p>
+<p><a href="https://i.imgur.com/Dev4new.png" target="_blank" rel="noopener noreferrer"></a></p>
+3. 自带多媒体与网页预览，不用在编辑器和浏览器间来回切
+<p>点一下回复里的 <code>web/index.html</code> 或代码行号链接，右侧面板直接预览（支持 HTML、Markdown、PDF、SVG、代码高亮与就地编辑、本地 Dev Server 预览）。图片支持放大和画框标注后直接发回给 Agent，右侧也能随时开不会随切会话断掉的内置终端。前端资源按需加载、切走释放，日常主程序内存约 50MB，浏览器页面也不至于越挂越炸。</p>
+<p><a href="https://i.imgur.com/clJTxkp.png" target="_blank" rel="noopener noreferrer"></a></p>
+4. Moss + <code>%</code> 跨助手/跨会话互相感知 + 本地小知识库 + 多机 Git 同步
+<p>写完代码想顺手让审查助手看一眼，或者让总管助手 <strong>Moss</strong> 记住一条坑，直接在输入框打 <code>%</code> 就能呼叫其他助手或别的会话，对方处理完自动把结果回传回来；想新增一个日常助手，直接跟 Moss 说需求，它先从公共目录挑现成的，没有再一步步帮你建好。</p>
+<p><a href="https://i.imgur.com/gnwWTjc.png" target="_blank" rel="noopener noreferrer"></a></p>
+<p>平时和 Moss 聊过的偏好、项目决策会自动沉淀到 <code>shared/wiki/</code>，在侧边栏可以直接看双链、大纲和关系图谱。整套助手、全局规则和 Wiki 就是一个本地 Git 仓库，每台机器的本地路径和独有习惯各自放在 <code>shared/machines/&lt;hostname&gt;.md</code>，多台电脑共用同一个仓库几乎不会冲突。</p>
+<p><a href="https://i.imgur.com/SK5DMoc.png" target="_blank" rel="noopener noreferrer"></a></p>
+<p>（注：Moss、助手和 Wiki 都是可选的，只想拿它当极简 CLI Web 控制台的话，不启用助手也能直接用。）</p>
+5. 定时任务不拿 Agent 当一等公民，脚本先筛省 Token
+<p>重复巡检先跑确定性的本机脚本（比如每小时查未提交改动、查新邮件、盯上游版本），<strong>没新输出压根不唤醒 AI，0 Token 消耗</strong>；只有真的查出变化时才把输出喂给对应助手（涉及外部邮件/网页等输入还可以设成先人工点开预览、批准后再喂给 AI）。每个任务自带心跳条，空跑、发报告、报错一眼看清。</p>
+<p><a href="https://i.imgur.com/gN6T1nd.png" target="_blank" rel="noopener noreferrer"></a></p>
+6. 带娃 / 出去吃饭，手机通过 CF Tunnel 随时指点江山
+<p>离开工位后手机打开就能看哪个会话亮了铃铛，顺手批权限、回提问或发一句纠偏指令。静默挂着一小时流量不到 1 MB；自己用 CF Tunnel 配上配对码或密码、在设置里加好 Allowed origins 就很稳。</p>
+<p><a href="https://i.imgur.com/jqlmGZu.png" target="_blank" rel="noopener noreferrer"></a></p>
+
+它不做什么
+<ul>
+<li>单人本机工具，不是团队托管平台；</li>
+<li>不自动建一堆 git worktree；</li>
+<li>默认只允许本机免登录、其他设备默认拒绝；远程访问建议走 Tailscale 或带鉴权的反代/隧道（支持挂载在 <code>/aw1/</code> 这类子路径下），不要直接裸奔公网。</li>
+</ul>
+<p>源码地址：<a href="https://github.com/SlassGear/magi-dock" target="_blank" rel="noopener noreferrer">https://github.com/SlassGear/magi-dock</a> （MIT License）</p>
+<p>如果平时也在同时用这几个 CLI Agent，欢迎试试看。</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>除了截图的内容外，其余都是我手写的：）</p>
+<p>分享一个自用的 Agent 工作台吧，自用迭代了一段时间，大概一百多个版本，虽然 AI 时代代码变得廉价，不用上自己造一个自己用的工具用都不好意思，但还是分享下这个工具，看能不能找到一些同好？</p>
+我的痛点
+<ul>
+<li>同时用御三家，不想绑定哪家</li>
+<li>ADHD，可以开七八个 CLI （ Terminal ），需要来回切，比较繁琐</li>
+<li>找不到默认按 workspace 组织工作的客户端（ like GPT GUI ），很多满足我其他要求的客户端，都是按 git 仓库做工作单元</li>
+<li>带娃，要用手机操控 Agent，或者出去吃饭忍不住要看看并指点一下江山，需要很好支持远程访问</li>
+<li>预览：看改好的页面、图片或代码，用 CLI 做不到，GUI 客户端又一堆 BUG，到处拉屎，且内存占用极高（还经常不会回收）</li>
+<li>定时任务不好用，Agent 是一等公民，费 token</li>
+<li>想弄个 bot，但是都是单独的产品，无法满足直接复用现有服务</li>
+<li>顺便维一个自己的小知识库，学东西，也积累自己和 Agent 交互的习惯</li>
+<li>方便的同步：将 Agent 使用习惯在不同机器上融合</li>
+</ul>
+一些好用的，我爱用的特点
+<ul>
+<li>极简，且不会强行教你做事：几乎无学习成本，会新建会话就会用，跟 CLI 一致的习惯 <code>/command</code> 和 <code>$skill</code> 都和 CLI 一样</li>
+<li>side-chat/btw/fork 等都可以方便的使用，原生支持</li>
+<li>远程友好：我自用 CF Tunnel 在手机用，很好用</li>
+<li>自带多媒体和网页预览</li>
+<li>我的 Bot （Moss），帮我创建一切机器人，并可以和其他机器人和 session 相互感知</li>
+<li>一个 Git 仓库实现跨机器管理，你可以多台机器运行它使用同一个仓库，几乎不会发生冲突，习惯一键同步，且能够保持每个机器自己的习惯</li>
+<li>很多用心打磨的交互和细节，用了就知道，非一天就 Vibe 的 AI Slop</li>
+<li>定时任务：脚本是一等公民，脚本决定是否调用 Agent 来处理信息</li>
+</ul>
+<p><strong>Magi Dock</strong>: GitHub: <a href="https://github.com/SlassGear/magi-dock" target="_blank" rel="noopener noreferrer">https://github.com/SlassGear/magi-dock</a> ，现在发个公开版出来给大家试试。</p>
+界面截图与日常用例
+1. 御三家同屏 + 按 Workspace 组织，多开七八个也不迷路
+<p>直接在一个多仓库工作区根目录（<code>acme-studio/</code>，底下挂着 <code>api/</code>、<code>web/</code>、<code>shared-types/</code>、<code>docs/</code>）开会话。Claude Code、Codex、Antigravity 的会话全在同一个项目树下，跨仓库改代码的会话自动标出 <code>↗ api, web</code> 并关联到对应子目录；中间 11 步工具调用默认折成一行（随时点开或 <code>Ctrl+O</code> 看 diff），平时只看干净的结论，只有真卡在审批或提问时才亮琥珀色铃铛。</p>
+<p><a href="https://i.imgur.com/OALIyXs.png" target="_blank" rel="noopener noreferrer"></a></p>
+2. 跟 CLI 一致的习惯：<code>/</code> 命令、<code>$skill</code>、<code>/btw</code> 和 <code>/fork</code>
+<p>不需要重新学一套概念，会新建会话就能用。输入框打 <code>/</code> 直接调出 <code>/btw</code>（右侧开 side-chat 问旁路问题，不打断当前任务）、<code>/fork</code>（分叉出新会话试另一种方案）、<code>/plan</code>、<code>/s</code> 常用片段，以及各 CLI 自己的命令和 <code>$skill</code>。所有记录仍留在原生 CLI 目录里，随时一键复制 <code>--resume</code> 回终端接着跑。</p>
+<p><a href="https://i.imgur.com/Dev4new.png" target="_blank" rel="noopener noreferrer"></a></p>
+3. 自带多媒体与网页预览，不用在编辑器和浏览器间来回切
+<p>点一下回复里的 <code>web/index.html</code> 或代码行号链接，右侧面板直接预览（支持 HTML、Markdown、PDF、SVG、代码高亮与就地编辑、本地 Dev Server 预览）。图片支持放大和画框标注后直接发回给 Agent，右侧也能随时开不会随切会话断掉的内置终端。前端资源按需加载、切走释放，日常主程序内存约 50MB，浏览器页面也不至于越挂越炸。</p>
+<p><a href="https://i.imgur.com/clJTxkp.png" target="_blank" rel="noopener noreferrer"></a></p>
+4. Moss + <code>%</code> 跨助手/跨会话互相感知 + 本地小知识库 + 多机 Git 同步
+<p>写完代码想顺手让审查助手看一眼，或者让总管助手 <strong>Moss</strong> 记住一条坑，直接在输入框打 <code>%</code> 就能呼叫其他助手或别的会话，对方处理完自动把结果回传回来；想新增一个日常助手，直接跟 Moss 说需求，它先从公共目录挑现成的，没有再一步步帮你建好。</p>
+<p><a href="https://i.imgur.com/gnwWTjc.png" target="_blank" rel="noopener noreferrer"></a></p>
+<p>平时和 Moss 聊过的偏好、项目决策会自动沉淀到 <code>shared/wiki/</code>，在侧边栏可以直接看双链、大纲和关系图谱。整套助手、全局规则和 Wiki 就是一个本地 Git 仓库，每台机器的本地路径和独有习惯各自放在 <code>shared/machines/&lt;hostname&gt;.md</code>，多台电脑共用同一个仓库几乎不会冲突。</p>
+<p><a href="https://i.imgur.com/SK5DMoc.png" target="_blank" rel="noopener noreferrer"></a></p>
+<p>（注：Moss、助手和 Wiki 都是可选的，只想拿它当极简 CLI Web 控制台的话，不启用助手也能直接用。）</p>
+5. 定时任务不拿 Agent 当一等公民，脚本先筛省 Token
+<p>重复巡检先跑确定性的本机脚本（比如每小时查未提交改动、查新邮件、盯上游版本），<strong>没新输出压根不唤醒 AI，0 Token 消耗</strong>；只有真的查出变化时才把输出喂给对应助手（涉及外部邮件/网页等输入还可以设成先人工点开预览、批准后再喂给 AI）。每个任务自带心跳条，空跑、发报告、报错一眼看清。</p>
+<p><a href="https://i.imgur.com/gN6T1nd.png" target="_blank" rel="noopener noreferrer"></a></p>
+6. 带娃 / 出去吃饭，手机通过 CF Tunnel 随时指点江山
+<p>离开工位后手机打开就能看哪个会话亮了铃铛，顺手批权限、回提问或发一句纠偏指令。静默挂着一小时流量不到 1 MB；自己用 CF Tunnel 配上配对码或密码、在设置里加好 Allowed origins 就很稳。</p>
+<p><a href="https://i.imgur.com/jqlmGZu.png" target="_blank" rel="noopener noreferrer"></a></p>
+
+它不做什么
+<ul>
+<li>单人本机工具，不是团队托管平台；</li>
+<li>不自动建一堆 git worktree；</li>
+<li>默认只允许本机免登录、其他设备默认拒绝；远程访问建议走 Tailscale 或带鉴权的反代/隧道（支持挂载在 <code>/aw1/</code> 这类子路径下），不要直接裸奔公网。</li>
+</ul>
+<p>源码地址：<a href="https://github.com/SlassGear/magi-dock" target="_blank" rel="noopener noreferrer">https://github.com/SlassGear/magi-dock</a> （MIT License）</p>
+<p>如果平时也在同时用这几个 CLI Agent，欢迎试试看。</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">0</span></h2>
+      <div class="comment-tree">
+        <p class="muted">暂无公开回复</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

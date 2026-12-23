@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude won&#39;t finish an XSS audit on my own website without “Defense Access” | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-23/">返回日报</a>
+      <div class="source-chip">Hacker News #6</div>
+      <h1>Claude won&#39;t finish an XSS audit on my own website without “Defense Access”</h1>
+      <p class="original-title">Claude won&#39;t finish an XSS audit on my own website without “Defense Access”</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 hoodied</span>
+        <span>热度 1705</span>
+        <span>回复 515</span>
+        <span>2026/12/22 14:05</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=51002442" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-51002442.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>I guess I could, the language on their site made it sound like it was applying for Mythos level access or something. Edit: Just checked, their application form says stuff like:</li><li>Your staff use Claude to do security work for a customer. The customer receives only finished deliverables reviewed by your staff and never prompts the model or sees its raw output.</li></ul>
+      
+      <p class="reason">命中 1 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">gnfargbl</span>
+        
+        <span>2026/12/22 22:22</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Anthropic has realised that defence and offense are two sides of the same coin, and there's no effective way to facilitate one activity without also facilitating the other. It seems like they're attempting to deal with that dual-use reality by switching all cyber tasks to default-deny, then selectively enabling defenders on a case-by-case basis.<p>The problem with this stance is that AI enables anyone to write a tonne of code very quickly, and that code has security bugs. Previously that didn't matter because an AI security audit would clean up the bugs -- but if it can't now do that, Anthropic has created a situation where it is surely a going to be net producer of security issues.</p><p>There are two possible resolutions to this conundrum. Either they open the gates and allow everyone to both write software and fix security bugs, or they limit both fixing security bugs <i>and writing software</i> to vetted individuals and organisations only. I can't see any consistent middle ground.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51007122">Anthropic has realised that defence and offense are two sides of the same coin, and there's no effective way to facilitate one activity without also facilitating the other. It seems like they're attempting to deal with that dual-use reality by switching all cyber tasks to default-deny, then selectively enabling defenders on a case-by-case basis.<p>The problem with this stance is that AI enables anyone to write a tonne of code very quickly, and that code has security bugs. Previously that didn't matter because an AI security audit would clean up the bugs -- but if it can't now do that, Anthropic has created a situation where it is surely a going to be net producer of security issues.</p><p>There are two possible resolutions to this conundrum. Either they open the gates and allow everyone to both write software and fix security bugs, or they limit both fixing security bugs <i>and writing software</i> to vetted individuals and organisations only. I can't see any consistent middle ground.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51007122">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51007122" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">flavionm</span>
+        
+        <span>2026/12/23 00:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I don't know why we're even having these kinds of discussion still. Trying to stop people from using LLMs offensively is a non-goal to begin with.<p>We don't artificially limit what our computers can do because they might be used by hackers. We don't limit internet access by default because it can be used by hackers. We don't even restrict the tools used for offensive security, even though those are certainly used by hackers! All we do is attribute personal responsibility to the people using these things for evil.</p><p>LLMs are easier to use, yes. But that doesn't preclude the user's responsibility. LLMs should be trained to do what the user asks and to not do what the user didn't ask. You don't need safeguard, external prompt validation, or anything of the sort for that. Will that mean we won't be able to just blindly trust whatever the AI is doing? Well, yes, but that's certainly better than the alternative of every though you have needing to be filtered by these companies.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009126">I don't know why we're even having these kinds of discussion still. Trying to stop people from using LLMs offensively is a non-goal to begin with.<p>We don't artificially limit what our computers can do because they might be used by hackers. We don't limit internet access by default because it can be used by hackers. We don't even restrict the tools used for offensive security, even though those are certainly used by hackers! All we do is attribute personal responsibility to the people using these things for evil.</p><p>LLMs are easier to use, yes. But that doesn't preclude the user's responsibility. LLMs should be trained to do what the user asks and to not do what the user didn't ask. You don't need safeguard, external prompt validation, or anything of the sort for that. Will that mean we won't be able to just blindly trust whatever the AI is doing? Well, yes, but that's certainly better than the alternative of every though you have needing to be filtered by these companies.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009126">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009126" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">conception</span>
+        
+        <span>2026/12/23 00:44</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Unfortunately, this argument falls apart as you approach scale. Owning a shotgun (in the US) is generally considered all right. Owning an automated machine gun turret is not. We are (or have) entered the fully automatic stage of AI usage. One person doing hacking isn't a big problem for the world - one person being able to launch thousands of attacks autonomously is problematic. Especially considering how difficult it is to prosecute across international borders.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009354">Unfortunately, this argument falls apart as you approach scale. Owning a shotgun (in the US) is generally considered all right. Owning an automated machine gun turret is not. We are (or have) entered the fully automatic stage of AI usage. One person doing hacking isn't a big problem for the world - one person being able to launch thousands of attacks autonomously is problematic. Especially considering how difficult it is to prosecute across international borders.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009354">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009354" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">mediaman</span>
+        
+        <span>2026/12/23 02:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You're trying to map a geographic institution (gun laws) to something that doesn't apply.<p>There are (and always will be) parts of the world that are hostile and will harbor actors who will use "machine gun AI" against your infrastructure.</p><p>The fatal flaw of advocates of AI regulation -- and the one they have no answer for -- is that "offense" is beyond the reach of American law.</p><p>It is like a person in Somalia having a machine gun that can magically transport its bullets anywhere in the world. Pro-regulation people in America argue that regulating magic machine guns will stop the Somalian with the magic machine gun.</p><p>It will not! Your rules do not affect the person beyond your jurisdiction.</p><p>You must begin with the premise that you will be under attack by the magic transporting machine guns and that nothing you can do will stop them. All you can do is defend. <i>Given this</i>, should Americans be denied a defense?</p><p>The regulation camp's answer is "yes."</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51011426">You're trying to map a geographic institution (gun laws) to something that doesn't apply.<p>There are (and always will be) parts of the world that are hostile and will harbor actors who will use "machine gun AI" against your infrastructure.</p><p>The fatal flaw of advocates of AI regulation -- and the one they have no answer for -- is that "offense" is beyond the reach of American law.</p><p>It is like a person in Somalia having a machine gun that can magically transport its bullets anywhere in the world. Pro-regulation people in America argue that regulating magic machine guns will stop the Somalian with the magic machine gun.</p><p>It will not! Your rules do not affect the person beyond your jurisdiction.</p><p>You must begin with the premise that you will be under attack by the magic transporting machine guns and that nothing you can do will stop them. All you can do is defend. <i>Given this</i>, should Americans be denied a defense?</p><p>The regulation camp's answer is "yes."</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51011426">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51011426" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">conception</span>
+        
+        <span>2026/12/23 04:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">No, regulation is putting barriers and laws in front of things we don't want people to do. Regulation won't stop Somalia but it will deter Chad Highschool from doing it.<p>I don't think the current setup/situation is great, indeed it just seems like regulatory capture, but unfettered access to increasingly capable AI models also seems very naive of the damage that that would allow. We don't have a Year 2K bug timeline of "Ah, gotta get this all fixed and ready". We aren't prepared for what will be capable in six months much less now.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51013077">No, regulation is putting barriers and laws in front of things we don't want people to do. Regulation won't stop Somalia but it will deter Chad Highschool from doing it.<p>I don't think the current setup/situation is great, indeed it just seems like regulatory capture, but unfettered access to increasingly capable AI models also seems very naive of the damage that that would allow. We don't have a Year 2K bug timeline of "Ah, gotta get this all fixed and ready". We aren't prepared for what will be capable in six months much less now.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51013077">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51013077" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">spoiler</span>
+        
+        <span>2026/12/23 05:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; but unfettered access to increasingly capable AI models also seems very naive<p>There are open models, which everyone with a credit card or a GPU has unfettered access to already though.</p><p>And idk, is it then that it's a little bit more expensive, and requires a bit more setup, so it will deter a decent chunk of people? I guess that's true, but if Chad is sufficiently motivated to do harm, I don't think a few extra steps would make a difference?</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51013549">&gt; but unfettered access to increasingly capable AI models also seems very naive<p>There are open models, which everyone with a credit card or a GPU has unfettered access to already though.</p><p>And idk, is it then that it's a little bit more expensive, and requires a bit more setup, so it will deter a decent chunk of people? I guess that's true, but if Chad is sufficiently motivated to do harm, I don't think a few extra steps would make a difference?</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51013549">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51013549" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">anon84873628</span>
+        
+        <span>2026/12/23 04:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Well, of course we all know what the US government would do about Somalis with magic machine guns. I'm sure there are people who want to regulate AI and use bombs as a way to enforce it.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51012543">Well, of course we all know what the US government would do about Somalis with magic machine guns. I'm sure there are people who want to regulate AI and use bombs as a way to enforce it.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51012543">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51012543" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">JambalayaJimbo</span>
+        
+        <span>2026/12/23 00:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If one prompt allows an attacker to get the model to write offensive code, this prompt can be endlessly copied to yield further offensive code in the future.<p>The same does not exist for machine gun turrets. A single arms supplier may be influenced to sell machine gun turrets to a malicious actor but this does not scale indefinitely.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009597">If one prompt allows an attacker to get the model to write offensive code, this prompt can be endlessly copied to yield further offensive code in the future.<p>The same does not exist for machine gun turrets. A single arms supplier may be influenced to sell machine gun turrets to a malicious actor but this does not scale indefinitely.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009597">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009597" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2026/12/23 02:42</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51011159"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51011159">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51011159" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">SirMaster</span>
+        
+        <span>2026/12/23 01:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">People who want to do bad things will find a way around the limits and blocks regardless. Limiting things just hurts the rest of us and leaves us less equipped on defense.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51010444">People who want to do bad things will find a way around the limits and blocks regardless. Limiting things just hurts the rest of us and leaves us less equipped on defense.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51010444">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51010444" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">program_whiz</span>
+        
+        <span>2026/12/23 09:10</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">True, but like locking your door, adding a bit more friction is highly effective.  At the end of the day all we can do to curtail behavior is incentives and friction.<p>If smoking costs $1000 and a 4 hour wait per carton some people will still do it, but 99.9% will not. Same here, yes a truly motivated hacker can find a way, but most people are not smart, expert, or motivated.  Giving everyone a 1-click "hack my bank" button removes friction and makes the crime "too easy".</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51016824">True, but like locking your door, adding a bit more friction is highly effective.  At the end of the day all we can do to curtail behavior is incentives and friction.<p>If smoking costs $1000 and a 4 hour wait per carton some people will still do it, but 99.9% will not. Same here, yes a truly motivated hacker can find a way, but most people are not smart, expert, or motivated.  Giving everyone a 1-click "hack my bank" button removes friction and makes the crime "too easy".</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51016824">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51016824" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">antihipocrat</span>
+        
+        <span>2026/12/23 00:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Script kiddies have been coordinating targets en masse for decades. Your argument falls apart at the starting gate</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009434">Script kiddies have been coordinating targets en masse for decades. Your argument falls apart at the starting gate</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009434">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009434" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">thephyber</span>
+        
+        <span>2026/12/23 03:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">A "script kiddie" is a person who isn't capable of doing anything more complicated than running a script that someone else made for them.<p>Creating the script is the scarce knowledge. Controlling the scarce intelligence is what restricting access to the unrestricted new models is.</p><p>The shotgun analogy isn't great, but the script kiddie retort isn't either.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51012189">A "script kiddie" is a person who isn't capable of doing anything more complicated than running a script that someone else made for them.<p>Creating the script is the scarce knowledge. Controlling the scarce intelligence is what restricting access to the unrestricted new models is.</p><p>The shotgun analogy isn't great, but the script kiddie retort isn't either.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51012189">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51012189" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">lukan</span>
+        
+        <span>2026/12/23 01:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">But that script kiddies are greatly empowered and therefore way more dangerous by AI is something you can accept?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009813">But that script kiddies are greatly empowered and therefore way more dangerous by AI is something you can accept?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009813">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009813" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">radlad</span>
+        
+        <span>2026/12/23 01:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Perhaps so if we are enabled to secure our systems more effectively than we could before, even if it requires a fundamentally different approach to software architecture wrt security than we've taken in the past.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51010014">Perhaps so if we are enabled to secure our systems more effectively than we could before, even if it requires a fundamentally different approach to software architecture wrt security than we've taken in the past.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51010014">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51010014" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">whoanoway</span>
+        
+        <span>2026/12/23 01:32</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">[dead]</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51010119">[dead]</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51010119">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51010119" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">sterlind</span>
+        
+        <span>2026/12/23 06:01</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">we live in a world where one person can launch thousands of attacks autonomously, using open-weight models. that's the reality. so what are defenders to do? if closed models won't let defenders audit their own code for vulns, defenders have no choice but to use the same open-weight models to find and fix security issues.<p>so we're living in a world where everyone needs an automated machine gun turret, like it or not that's reality in 2026.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51014464">we live in a world where one person can launch thousands of attacks autonomously, using open-weight models. that's the reality. so what are defenders to do? if closed models won't let defenders audit their own code for vulns, defenders have no choice but to use the same open-weight models to find and fix security issues.<p>so we're living in a world where everyone needs an automated machine gun turret, like it or not that's reality in 2026.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51014464">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51014464" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">forshaper</span>
+        
+        <span>2026/12/23 00:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Go after the person whose automated machine gun turret fired at someone. There you go, it's done.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009424">Go after the person whose automated machine gun turret fired at someone. There you go, it's done.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009424">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009424" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nucleardog</span>
+        
+        <span>2026/12/23 01:09</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">And how, precisely do we do that?<p>I've reported the IP that's attacking us to the host, IP block owner, Cloudflare once they switched to hiding behind WARP, and a number of other places. No action, still ongoing, no responses.</p><p>Should I be calling the Royal Malaysia Police? Think they'll do something useful with it?</p><p>Only option I have here are constantly running around dodging bullets, or getting my own machine gun and start shooting back.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009759">And how, precisely do we do that?<p>I've reported the IP that's attacking us to the host, IP block owner, Cloudflare once they switched to hiding behind WARP, and a number of other places. No action, still ongoing, no responses.</p><p>Should I be calling the Royal Malaysia Police? Think they'll do something useful with it?</p><p>Only option I have here are constantly running around dodging bullets, or getting my own machine gun and start shooting back.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009759">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009759" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">forshaper</span>
+        
+        <span>2026/12/23 01:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Probably not, but if you really want I can give it a go for you, in that particular case. Usually a question of knowing enough people to know who wants what bribe.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51009787">Probably not, but if you really want I can give it a go for you, in that particular case. Usually a question of knowing enough people to know who wants what bribe.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51009787">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51009787" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

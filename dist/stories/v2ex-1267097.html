@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>做了个 100% 浏览器本地运行的无损图片 EXIF/GPS 清理与 ComfyUI 元数据工具（零上传、保 ICC 色彩） | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-23/">返回日报</a>
+      <div class="source-chip">V2EX #10</div>
+      <h1>做了个 100% 浏览器本地运行的无损图片 EXIF/GPS 清理与 ComfyUI 元数据工具（零上传、保 ICC 色彩）</h1>
+      <p class="original-title">做了个 100% 浏览器本地运行的无损图片 EXIF/GPS 清理与 ComfyUI 元数据工具（零上传、保 ICC 色彩）</p>
+      <div class="meta-line">
+        <span>科技产品</span>
+        <span>作者 gx0609m</span>
+        <span>热度 1</span>
+        <span>回复 1</span>
+        <span>2026/12/23 22:20</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1267097" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1267097.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>最近折腾完一个小工具站 MetaTool（https://metatool.app），发到「分享创造」请各位 V 友体验拍砖。</li><li>平时给闲鱼/论坛发图或者给客户交稿前，经常想把照片里的 GPS 坐标、相机机身序列号、裁剪前残留的 EXIF 内嵌缩略图清理掉，但市面上的在线工具普遍有两个痛点：</li></ul>
+      
+      <p class="reason">命中 2 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>最近折腾完一个小工具站 <strong>MetaTool</strong>（<a href="https://metatool.app%EF%BC%89%EF%BC%8C%E5%8F%91%E5%88%B0%E3%80%8C%E5%88%86%E4%BA%AB%E5%88%9B%E9%80%A0%E3%80%8D%E8%AF%B7%E5%90%84%E4%BD%8D" target="_blank" rel="noopener noreferrer">https://metatool.app），发到「分享创造」请各位</a> V 友体验拍砖。</p>
+为什么做这个？
+<p>平时给闲鱼/论坛发图或者给客户交稿前，经常想把照片里的 GPS 坐标、相机机身序列号、裁剪前残留的 EXIF 内嵌缩略图清理掉，但市面上的在线工具普遍有两个痛点：</p>
+<ol>
+<li><strong>隐私悖论</strong>：本来就是为了保护隐私才清 GPS，结果很多“免费在线 EXIF 清理站”要求先把原图上传到对方服务器。</li>
+<li><strong>画质与偏色坑</strong>：不少号称前端本地处理的工具，其实是把图片画到 HTML5 <code>&lt;canvas&gt;</code> 里重新导出——虽然元数据没了，但 JPEG 被二次有损压缩，而且 Apple Display P3 等 <strong>ICC 色彩配置文件</strong>会被一并抹掉，iPhone 照片一清就发灰。</li>
+<li><strong>AI 出图工作流</strong>：平时玩 ComfyUI / Stable Diffusion 出的 PNG 经常带几百 KB 的 <code>workflow</code>/<code>prompt</code> 文本块，想顺手查看提取或交付前剥离，又得再找另一个站。</li>
+</ol>
+技术实现（纯前端二进制解析，可断网验证）
+<p>MetaTool 核心处理逻辑 100% 跑在浏览器本地内存里，图片字节不经过任何服务器：</p>
+<ul>
+<li><strong>JPEG</strong>：直接扫描二进制 Marker，剥离 <code>APP1</code>（EXIF/GPS/XMP/内嵌缩略图）、<code>APP13</code>（IPTC）和 <code>COM</code>，原样字节拷贝 <code>SOS..EOI</code> 压缩图像扫描流（零重编码），且默认保留 <code>APP2 ICC_PROFILE</code> 防止偏色。</li>
+<li><strong>PNG</strong>：按块过滤 <code>eXIf</code>、<code>tIME</code>、<code>tEXt</code>、<code>zTXt</code>、<code>iTXt</code>（含 ComfyUI <code>workflow</code>/<code>prompt</code> JSON 与 A1111 <code>parameters</code>），原样保留 <code>IDAT</code> 像素块、<code>iCCP</code> 色彩块与透明通道。</li>
+<li><strong>WebP</strong>：按 RIFF 容器剔除 <code>EXIF</code> / <code>XMP </code> 块并修正 <code>VP8X</code> 标志位，不重编码 <code>VP8</code>/<code>VP8L</code>。</li>
+<li><strong>附带能力</strong>：0–100 隐私风险评分、自动提取展示隐藏的 EXIF 内嵌缩略图、交互式地图无损写入/修改 GPS（Geotag）与版权信息、C2PA Content Credentials 只读检测。</li>
+</ul>
+几个坦诚的技术边界
+<ul>
+<li><strong>HEIC / TIFF / AVIF</strong>：目前支持 100% 本地完整读取查看，但执行写入/清理时会在本地转换为干净 JPEG（不是原生容器回写；如果强需求原生 HEIC 写入推荐 ExifTool / <a href="http://ExifTool.io" target="_blank" rel="noopener noreferrer">ExifTool.io</a>）。</li>
+<li><strong>C2PA 与像素隐写</strong>：默认检测并保留 C2PA 头；纯文本块清理无法去除 NovelAI alpha 通道隐写或 SynthID 像素级水印（网页里也明确做了提示）。</li>
+<li><strong>网络透明说明</strong>：页面加载完后<strong>直接断网（或开 DevTools Network 面板）</strong>依然能正常检测、清理、下载；仅在使用地图选点或地址搜索时，浏览器会正常请求 OpenStreetMap 瓦片 / Nominatim 文本检索（不传图片）。详细二进制规格和 3 步自检方式写在：<a href="https://metatool.app/how-it-works" target="_blank" rel="noopener noreferrer">https://metatool.app/how-it-works</a></li>
+</ul>
+试玩方式与定价
+<ul>
+<li>首页自带离线的 <strong>Try Sample JPG</strong>（含中央公园 GPS、机身序列号、内嵌缩略图）和 <strong>Try AI PNG</strong>（含 ComfyUI 工作流 JSON），不用传自己的照片也能点一下直接体验。</li>
+<li><strong>单图全部功能永久免费、无广告、免登录</strong>（查看、无损清理、AI PNG 提取/剥离、单图编辑/Geotag）。</li>
+<li>只有 <strong>200 张批量本地打包 ZIP、自定义预设模板和 CSV 审计报告</strong> 做了付费门槛（提供免注册的一次性 $9 / 7-Day Batch Pass，也有 Pro 订阅，同样纯本地跑）。</li>
+</ul>
+<p>体验地址：<a href="https://metatool.app" target="_blank" rel="noopener noreferrer">https://metatool.app</a></p>
+<p>欢迎各位 V 友拿各种刁钻格式的图来测（或者抓包审一下有没有多余请求），遇到解析兼容问题或功能建议直接回帖告诉我，都会认真看和修！</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>最近折腾完一个小工具站 <strong>MetaTool</strong>（<a href="https://metatool.app%EF%BC%89%EF%BC%8C%E5%8F%91%E5%88%B0%E3%80%8C%E5%88%86%E4%BA%AB%E5%88%9B%E9%80%A0%E3%80%8D%E8%AF%B7%E5%90%84%E4%BD%8D" target="_blank" rel="noopener noreferrer">https://metatool.app），发到「分享创造」请各位</a> V 友体验拍砖。</p>
+为什么做这个？
+<p>平时给闲鱼/论坛发图或者给客户交稿前，经常想把照片里的 GPS 坐标、相机机身序列号、裁剪前残留的 EXIF 内嵌缩略图清理掉，但市面上的在线工具普遍有两个痛点：</p>
+<ol>
+<li><strong>隐私悖论</strong>：本来就是为了保护隐私才清 GPS，结果很多“免费在线 EXIF 清理站”要求先把原图上传到对方服务器。</li>
+<li><strong>画质与偏色坑</strong>：不少号称前端本地处理的工具，其实是把图片画到 HTML5 <code>&lt;canvas&gt;</code> 里重新导出——虽然元数据没了，但 JPEG 被二次有损压缩，而且 Apple Display P3 等 <strong>ICC 色彩配置文件</strong>会被一并抹掉，iPhone 照片一清就发灰。</li>
+<li><strong>AI 出图工作流</strong>：平时玩 ComfyUI / Stable Diffusion 出的 PNG 经常带几百 KB 的 <code>workflow</code>/<code>prompt</code> 文本块，想顺手查看提取或交付前剥离，又得再找另一个站。</li>
+</ol>
+技术实现（纯前端二进制解析，可断网验证）
+<p>MetaTool 核心处理逻辑 100% 跑在浏览器本地内存里，图片字节不经过任何服务器：</p>
+<ul>
+<li><strong>JPEG</strong>：直接扫描二进制 Marker，剥离 <code>APP1</code>（EXIF/GPS/XMP/内嵌缩略图）、<code>APP13</code>（IPTC）和 <code>COM</code>，原样字节拷贝 <code>SOS..EOI</code> 压缩图像扫描流（零重编码），且默认保留 <code>APP2 ICC_PROFILE</code> 防止偏色。</li>
+<li><strong>PNG</strong>：按块过滤 <code>eXIf</code>、<code>tIME</code>、<code>tEXt</code>、<code>zTXt</code>、<code>iTXt</code>（含 ComfyUI <code>workflow</code>/<code>prompt</code> JSON 与 A1111 <code>parameters</code>），原样保留 <code>IDAT</code> 像素块、<code>iCCP</code> 色彩块与透明通道。</li>
+<li><strong>WebP</strong>：按 RIFF 容器剔除 <code>EXIF</code> / <code>XMP </code> 块并修正 <code>VP8X</code> 标志位，不重编码 <code>VP8</code>/<code>VP8L</code>。</li>
+<li><strong>附带能力</strong>：0–100 隐私风险评分、自动提取展示隐藏的 EXIF 内嵌缩略图、交互式地图无损写入/修改 GPS（Geotag）与版权信息、C2PA Content Credentials 只读检测。</li>
+</ul>
+几个坦诚的技术边界
+<ul>
+<li><strong>HEIC / TIFF / AVIF</strong>：目前支持 100% 本地完整读取查看，但执行写入/清理时会在本地转换为干净 JPEG（不是原生容器回写；如果强需求原生 HEIC 写入推荐 ExifTool / <a href="http://ExifTool.io" target="_blank" rel="noopener noreferrer">ExifTool.io</a>）。</li>
+<li><strong>C2PA 与像素隐写</strong>：默认检测并保留 C2PA 头；纯文本块清理无法去除 NovelAI alpha 通道隐写或 SynthID 像素级水印（网页里也明确做了提示）。</li>
+<li><strong>网络透明说明</strong>：页面加载完后<strong>直接断网（或开 DevTools Network 面板）</strong>依然能正常检测、清理、下载；仅在使用地图选点或地址搜索时，浏览器会正常请求 OpenStreetMap 瓦片 / Nominatim 文本检索（不传图片）。详细二进制规格和 3 步自检方式写在：<a href="https://metatool.app/how-it-works" target="_blank" rel="noopener noreferrer">https://metatool.app/how-it-works</a></li>
+</ul>
+试玩方式与定价
+<ul>
+<li>首页自带离线的 <strong>Try Sample JPG</strong>（含中央公园 GPS、机身序列号、内嵌缩略图）和 <strong>Try AI PNG</strong>（含 ComfyUI 工作流 JSON），不用传自己的照片也能点一下直接体验。</li>
+<li><strong>单图全部功能永久免费、无广告、免登录</strong>（查看、无损清理、AI PNG 提取/剥离、单图编辑/Geotag）。</li>
+<li>只有 <strong>200 张批量本地打包 ZIP、自定义预设模板和 CSV 审计报告</strong> 做了付费门槛（提供免注册的一次性 $9 / 7-Day Batch Pass，也有 Pro 订阅，同样纯本地跑）。</li>
+</ul>
+<p>体验地址：<a href="https://metatool.app" target="_blank" rel="noopener noreferrer">https://metatool.app</a></p>
+<p>欢迎各位 V 友拿各种刁钻格式的图来测（或者抓包审一下有没有多余请求），遇到解析兼容问题或功能建议直接回帖告诉我，都会认真看和修！</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">1</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">gigishy</span>
+        <span>#1</span>
+        <span>2026/12/24 04:16</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>作为 idevs 用户，一个快捷指令本地运行无需联网就搞定的事情，op 弄得如此复杂……</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18418212"><p>作为 idevs 用户，一个快捷指令本地运行无需联网就搞定的事情，op 弄得如此复杂……</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18418212">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267097#reply18418212" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
