@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>让 AI 写了一套 macOS 原生全家桶，先分享剪贴板管理器 ClipStack：零依赖、纯本地、开源免费（帖子也是 AI 写的） | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-25/">返回日报</a>
+      <div class="source-chip">V2EX #9</div>
+      <h1>让 AI 写了一套 macOS 原生全家桶，先分享剪贴板管理器 ClipStack：零依赖、纯本地、开源免费（帖子也是 AI 写的）</h1>
+      <p class="original-title">让 AI 写了一套 macOS 原生全家桶，先分享剪贴板管理器 ClipStack：零依赖、纯本地、开源免费（帖子也是 AI 写的）</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 ALin1</span>
+        <span>热度 2</span>
+        <span>回复 2</span>
+        <span>2026/12/25 21:24</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1267695" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1267695.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>大家好，我是 alin，全栈开发，在印刷行业做信息化系统。最近让 AI 写了一套 macOS 原生全家桶，代码主要是 AI 写的，我负责提需求、定方案、测试把关；这篇帖子也是 AI 起草的，我看过没毛病就发了。</li><li>全家桶共四个，统一 Swift 原生、零第三方依赖、纯本地、一个 Homebrew tap 安装，计划逐步打通互调：</li></ul>
+      
+      <p class="reason">命中 4 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>大家好，我是 alin，全栈开发，在印刷行业做信息化系统。最近让 AI 写了一套 macOS 原生全家桶，代码主要是 AI 写的，我负责提需求、定方案、测试把关；这篇帖子也是 AI 起草的，我看过没毛病就发了。</p>
+<p>全家桶共四个，统一 Swift 原生、零第三方依赖、纯本地、一个 Homebrew tap 安装，计划逐步打通互调：</p>
+<ul>
+<li><strong>剪辑堆栈</strong>（本次主角）：剪贴板历史管理</li>
+<li><strong>Sumisha 马克写</strong>：中文长篇写作 Markdown 编辑器</li>
+<li><strong>日历全部</strong>：屏幕边缘日程待办侧边栏</li>
+<li><strong>活动记录器</strong>：本地加密的活动统计</li>
+</ul>
+<p>ClipStack 解决的是我自己的痛点：剪贴板工具要么订阅制、要么上云、要么 Electron 套壳。我自己每天在用的几个功能：</p>
+<ul>
+<li><strong>双条目 Diff 对比</strong>：⌘ 选中两条文本/代码/JSON，行级红绿高亮看增删</li>
+<li><strong>截图 OCR + 打码</strong>：复制截图自动离线识别文字，内置马赛克/模糊/裁剪</li>
+<li><strong>开发者小助手</strong>：时间戳、JWT 离线解码，链接自动去跟踪参数</li>
+<li><strong>顺序粘贴栈</strong>：连续复制多段，⌘⇧B 按序盲打粘贴</li>
+<li><strong>隐私防护</strong>：AES-256-GCM 加密保险箱、Touch ID 解锁、阅后即焚、应用黑名单</li>
+<li><strong>键盘优先</strong>：⌘⇧V 快速面板、⌘K 命令面板、<code>app:xcode</code> 这类搜索语法</li>
+</ul>
+<p><br />
+安装（macOS 14+）：<code>brew install --cask wangLinWuYing/tap/clipstack</code>，或去 Releases 下载：<a href="https://github.com/wangLinWuYing/ClipStack" target="_blank" rel="noopener noreferrer">https://github.com/wangLinWuYing/ClipStack</a></p>
+<p>短板先说清：还没做 Apple 公证，首次打开被拦的话在「隐私与安全性」里允许一下，或执行 <code>xattr -dr com.apple.quarantine /Applications/ClipStack.app</code>。源码全公开，MIT，可自己编译。</p>
+<p>最后想请教大家一个问题：我现在这套流程是人提需求、AI 写代码、我测试把关，发布和写帖子也让 AI 帮忙，但每一步还是要我手动串。<strong>你们通过 AI 实现自动规划一条龙（从需求拆解、写代码、测试、打包发布到写宣传帖全自动跑）都是怎么实现的？</strong>用的什么工具链和编排方式，中间怎么设检查点防止 AI 跑偏？想学习一下成熟的玩法。</p>
+<p>欢迎试用拍砖，剪贴板工具里最离不开的功能、以及全家桶打通的想法，也都尽管提。</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>大家好，我是 alin，全栈开发，在印刷行业做信息化系统。最近让 AI 写了一套 macOS 原生全家桶，代码主要是 AI 写的，我负责提需求、定方案、测试把关；这篇帖子也是 AI 起草的，我看过没毛病就发了。</p>
+<p>全家桶共四个，统一 Swift 原生、零第三方依赖、纯本地、一个 Homebrew tap 安装，计划逐步打通互调：</p>
+<ul>
+<li><strong>ClipStack</strong>（本次主角）：剪贴板历史管理</li>
+<li><strong>墨写 MarkWrite</strong>：中文长篇写作 Markdown 编辑器</li>
+<li><strong>CalendarTodo</strong>：屏幕边缘日程待办侧边栏</li>
+<li><strong>ActivityLogger</strong>：本地加密的活动统计</li>
+</ul>
+<p>ClipStack 解决的是我自己的痛点：剪贴板工具要么订阅制、要么上云、要么 Electron 套壳。我自己每天在用的几个功能：</p>
+<ul>
+<li><strong>双条目 Diff 对比</strong>：⌘ 选中两条文本/代码/JSON，行级红绿高亮看增删</li>
+<li><strong>截图 OCR + 打码</strong>：复制截图自动离线识别文字，内置马赛克/模糊/裁剪</li>
+<li><strong>开发者小助手</strong>：时间戳、JWT 离线解码，链接自动去跟踪参数</li>
+<li><strong>顺序粘贴栈</strong>：连续复制多段，⌘⇧B 按序盲打粘贴</li>
+<li><strong>隐私防护</strong>：AES-256-GCM 加密保险箱、Touch ID 解锁、阅后即焚、应用黑名单</li>
+<li><strong>键盘优先</strong>：⌘⇧V 快速面板、⌘K 命令面板、<code>app:xcode</code> 这类搜索语法</li>
+</ul>
+<p><br />
+安装（macOS 14+）：<code>brew install --cask wangLinWuYing/tap/clipstack</code>，或去 Releases 下载：<a href="https://github.com/wangLinWuYing/ClipStack" target="_blank" rel="noopener noreferrer">https://github.com/wangLinWuYing/ClipStack</a></p>
+<p>短板先说清：还没做 Apple 公证，首次打开被拦的话在「隐私与安全性」里允许一下，或执行 <code>xattr -dr com.apple.quarantine /Applications/ClipStack.app</code>。源码全公开，MIT，可自己编译。</p>
+<p>最后想请教大家一个问题：我现在这套流程是人提需求、AI 写代码、我测试把关，发布和写帖子也让 AI 帮忙，但每一步还是要我手动串。<strong>你们通过 AI 实现自动规划一条龙（从需求拆解、写代码、测试、打包发布到写宣传帖全自动跑）都是怎么实现的？</strong>用的什么工具链和编排方式，中间怎么设检查点防止 AI 跑偏？想学习一下成熟的玩法。</p>
+<p>欢迎试用拍砖，剪贴板工具里最离不开的功能、以及全家桶打通的想法，也都尽管提。</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">2</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">vexify</span>
+        <span>#1</span>
+        <span>2026/12/25 21:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>为啥帖子也要 ai 写，炒超级讨厌，按照 V2EX 的协议，你的账号也得 ban（复制粘贴 ai 回复）</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426246"><p>为啥帖子也要 ai 写，炒超级讨厌，按照 V2EX 的协议，你的账号也得 ban（复制粘贴 ai 回复）</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426246">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267695#reply18426246" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">ALin1</span>
+        <span>#2</span>
+        <span>2026/12/25 21:51</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/vexify" target="_blank" rel="noopener noreferrer">vexify</a> 好吧，我知道了。后边内容不用 ai 写了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426269"><p>@<a href="/member/vexify" target="_blank" rel="noopener noreferrer">vexify</a> 好吧，我知道了。后边内容不用 ai 写了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426269">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267695#reply18426269" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
