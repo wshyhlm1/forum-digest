@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>看了太多大模型排行榜，我决定自己做一个 AI 评测中文社区 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-26/">返回日报</a>
+      <div class="source-chip">V2EX #5</div>
+      <h1>看了太多大模型排行榜，我决定自己做一个 AI 评测中文社区</h1>
+      <p class="original-title">看了太多大模型排行榜，我决定自己做一个 AI 评测中文社区</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 maxwellsyc</span>
+        <span>热度 10</span>
+        <span>回复 10</span>
+        <span>2026/12/26 21:18</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1267846" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1267846.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>大家好，我是 Maxwell，一个独立开发者。</li><li>最近这段时间，我一个人折腾了一个网站，叫 BenchHub，想和 V 站的朋友们分享一下。</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>大家好，我是 Maxwell，一个独立开发者。</p>
+<p>最近这段时间，我一个人折腾了一个网站，叫 BenchHub，想和 V 站的朋友们分享一下。</p>
+<p>地址：<a href="https://benchhub.wiki/" target="_blank" rel="noopener noreferrer">https://benchhub.wiki</a></p>
+<p>做这个网站的起因其实挺简单的，我自己平时也经常关注各种大模型的发布，喜欢翻翻技术报告，看看新模型到底提升了多少。</p>
+<p>但看得多了，就发现一个挺有意思的现象。</p>
+<p>好像每家发布新模型的时候，都能找到几个自己世界第一的榜单。同一个模型、同一个评测基准，换一份报告，分数又不一样了。有时候想弄清楚一个分数到底是怎么测出来的，得翻好几篇论文、技术报告，甚至还要去 GitHub 里找评测配置。</p>
+<p>更让我感到有些无奈的是，现在 AI 这么火，围绕评测也逐渐形成了一门生意。</p>
+<p>做评测需要算力和人力成本，商业化本身我完全理解。但如果有人打着独立、客观的旗号，靠收费上榜、付费推广来圈钱，甚至出现恶意刷榜、选择性公布成绩的情况，最后普通用户还能相信什么？</p>
+<p>作为一个普通的 AI 使用者，我其实也没有能力去判断每一家评测机构是否绝对公正。</p>
+<p>所以，我决定换个思路。</p>
+<p><strong>不如把大家已经公开发表的评测报告整理到一起，让每个人都能方便地找到原始出处，自己比较，自己判断。</strong></p>
+<p>这就是 BenchHub 最初的想法。</p>
+目前做了些什么？
+<p>折腾到现在，网站已经收录了大约：</p>
+<ul>
+<li>2,600 多个评测基准</li>
+<li>2,100 多份评测报告记录</li>
+<li>26,000 多条模型评测成绩</li>
+<li>53 家国内外模型厂商的相关资料</li>
+</ul>
+<p>目前可以按基准查模型、按模型查成绩，也可以把多个模型、多个来源的报告放在一起横向对比。</p>
+<p>我个人在开发过程中比较在意的几个细节是：</p>
+<p><strong>1. 每一个分数都应该有出处。</strong></p>
+<p>看到一个成绩，可以继续往下查是谁测的、出自哪份报告，以及当时采用了什么样的评测条件。对结果存疑的话，可以直接回到原始资料去核对。</p>
+<p><strong>2. 同一个模型允许存在多个不同的分数。</strong></p>
+<p>不同机构测出来的结果可能不同，我不想擅自替大家选一个最高分，也不想简单地取个平均值。不同来源的成绩都会分别保留。</p>
+<p><strong>3. 尽可能区分不同的评测口径。</strong></p>
+<p>举个简单的例子，同一道题，让模型回答一次，和允许模型回答三次、其中一次答对就算通过，显然是两回事。即使最后得到了相同的分数，也应该把这些差异保留下来。</p>
+<p><strong>4. 让中文用户更容易读懂评测报告。</strong></p>
+<p>目前还做了评测资讯、榜单导航，以及一个配套的中文评测教学项目。网站里也尝试做了论文原文和中文讲解左右对照的阅读功能，方便刚接触 AI 评测的朋友了解那些分数到底意味着什么。</p>
+有一点想特别说明
+<p>BenchHub 本身不做第三方跑分，也没有自己的权威评分体系。</p>
+<p>厂商公开的技术报告、研究机构发表的论文、其他评测组织公开的结果，都可以成为收录来源。</p>
+<p>当然，公开发表的报告也未必完全可靠，厂商自己的报告同样可能存在倾向性。我能做的就是尽量把来源、条件和差异交代清楚，把判断权留给读者。</p>
+<p>以后也不打算做付费上榜、花钱买排名这一类生意。</p>
+<p>说得朴素一点，我希望中文互联网能有一个相对干净的地方。大家可以在这里查资料、讨论评测方法、纠正错误，甚至质疑某一份报告的合理性。</p>
+<p>毕竟，评测本来是为了帮助我们更好地认识模型。</p>
+最后
+<p>目前整个项目主要由我个人开发和维护，服务器费用也是自己承担。很多地方还在慢慢完善，尤其是数据的准确性、评测条件的整理和一些交互细节，肯定还有不少疏漏。</p>
+<p>现在网站可以免费使用，查看评测数据需要注册登录，主要是考虑到数据被批量搬运的问题，提前和大家说明一下。</p>
+<p>我也在 GitHub 上建立了一个公开的社区仓库，开放了基准推荐、模型推荐、成绩补充、报告投稿、数据纠错等十类投稿渠道。</p>
+<p>如果你发现哪里收录错了，或者有一份很有价值的评测报告还没有被收录，欢迎随时提出来。</p>
+<ul>
+<li><a href="https://benchhub.wiki/" target="_blank" rel="noopener noreferrer">BenchHub 官网</a></li>
+<li><a href="https://github.com/maxwell-orange/benchhub" target="_blank" rel="noopener noreferrer">GitHub 社区</a></li>
+<li><a href="https://maxwell-orange.github.io/Easy-Bench/" target="_blank" rel="noopener noreferrer">Easy Bench 中文评测教学</a></li>
+</ul>
+<p>也想借这个帖子问问大家：</p>
+<p><strong>你们平时选择一个大模型的时候，还会看排行榜和评测报告吗？有哪些评测是你们觉得真正有参考价值的？</strong></p>
+<p>欢迎交流，也欢迎挑毛病。</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>大家好，我是 Maxwell，一个独立开发者。</p>
+<p>最近这段时间，我一个人折腾了一个网站，叫 BenchHub，想和 V 站的朋友们分享一下。</p>
+<p>地址：<a href="https://benchhub.wiki/" target="_blank" rel="noopener noreferrer">https://benchhub.wiki</a></p>
+<p>做这个网站的起因其实挺简单的，我自己平时也经常关注各种大模型的发布，喜欢翻翻技术报告，看看新模型到底提升了多少。</p>
+<p>但看得多了，就发现一个挺有意思的现象。</p>
+<p>好像每家发布新模型的时候，都能找到几个自己世界第一的榜单。同一个模型、同一个评测基准，换一份报告，分数又不一样了。有时候想弄清楚一个分数到底是怎么测出来的，得翻好几篇论文、技术报告，甚至还要去 GitHub 里找评测配置。</p>
+<p>更让我感到有些无奈的是，现在 AI 这么火，围绕评测也逐渐形成了一门生意。</p>
+<p>做评测需要算力和人力成本，商业化本身我完全理解。但如果有人打着独立、客观的旗号，靠收费上榜、付费推广来圈钱，甚至出现恶意刷榜、选择性公布成绩的情况，最后普通用户还能相信什么？</p>
+<p>作为一个普通的 AI 使用者，我其实也没有能力去判断每一家评测机构是否绝对公正。</p>
+<p>所以，我决定换个思路。</p>
+<p><strong>不如把大家已经公开发表的评测报告整理到一起，让每个人都能方便地找到原始出处，自己比较，自己判断。</strong></p>
+<p>这就是 BenchHub 最初的想法。</p>
+目前做了些什么？
+<p>折腾到现在，网站已经收录了大约：</p>
+<ul>
+<li>2,600 多个评测基准</li>
+<li>2,100 多份评测报告记录</li>
+<li>26,000 多条模型评测成绩</li>
+<li>53 家国内外模型厂商的相关资料</li>
+</ul>
+<p>目前可以按基准查模型、按模型查成绩，也可以把多个模型、多个来源的报告放在一起横向对比。</p>
+<p>我个人在开发过程中比较在意的几个细节是：</p>
+<p><strong>1. 每一个分数都应该有出处。</strong></p>
+<p>看到一个成绩，可以继续往下查是谁测的、出自哪份报告，以及当时采用了什么样的评测条件。对结果存疑的话，可以直接回到原始资料去核对。</p>
+<p><strong>2. 同一个模型允许存在多个不同的分数。</strong></p>
+<p>不同机构测出来的结果可能不同，我不想擅自替大家选一个最高分，也不想简单地取个平均值。不同来源的成绩都会分别保留。</p>
+<p><strong>3. 尽可能区分不同的评测口径。</strong></p>
+<p>举个简单的例子，同一道题，让模型回答一次，和允许模型回答三次、其中一次答对就算通过，显然是两回事。即使最后得到了相同的分数，也应该把这些差异保留下来。</p>
+<p><strong>4. 让中文用户更容易读懂评测报告。</strong></p>
+<p>目前还做了评测资讯、榜单导航，以及一个配套的中文评测教学项目。网站里也尝试做了论文原文和中文讲解左右对照的阅读功能，方便刚接触 AI 评测的朋友了解那些分数到底意味着什么。</p>
+有一点想特别说明
+<p>BenchHub 本身不做第三方跑分，也没有自己的权威评分体系。</p>
+<p>厂商公开的技术报告、研究机构发表的论文、其他评测组织公开的结果，都可以成为收录来源。</p>
+<p>当然，公开发表的报告也未必完全可靠，厂商自己的报告同样可能存在倾向性。我能做的就是尽量把来源、条件和差异交代清楚，把判断权留给读者。</p>
+<p>以后也不打算做付费上榜、花钱买排名这一类生意。</p>
+<p>说得朴素一点，我希望中文互联网能有一个相对干净的地方。大家可以在这里查资料、讨论评测方法、纠正错误，甚至质疑某一份报告的合理性。</p>
+<p>毕竟，评测本来是为了帮助我们更好地认识模型。</p>
+最后
+<p>目前整个项目主要由我个人开发和维护，服务器费用也是自己承担。很多地方还在慢慢完善，尤其是数据的准确性、评测条件的整理和一些交互细节，肯定还有不少疏漏。</p>
+<p>现在网站可以免费使用，查看评测数据需要注册登录，主要是考虑到数据被批量搬运的问题，提前和大家说明一下。</p>
+<p>我也在 GitHub 上建立了一个公开的社区仓库，开放了基准推荐、模型推荐、成绩补充、报告投稿、数据纠错等十类投稿渠道。</p>
+<p>如果你发现哪里收录错了，或者有一份很有价值的评测报告还没有被收录，欢迎随时提出来。</p>
+<ul>
+<li><a href="https://benchhub.wiki/" target="_blank" rel="noopener noreferrer">BenchHub 官网</a></li>
+<li><a href="https://github.com/maxwell-orange/benchhub" target="_blank" rel="noopener noreferrer">GitHub 社区</a></li>
+<li><a href="https://maxwell-orange.github.io/Easy-Bench/" target="_blank" rel="noopener noreferrer">Easy Bench 中文评测教学</a></li>
+</ul>
+<p>也想借这个帖子问问大家：</p>
+<p><strong>你们平时选择一个大模型的时候，还会看排行榜和评测报告吗？有哪些评测是你们觉得真正有参考价值的？</strong></p>
+<p>欢迎交流，也欢迎挑毛病。</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">10</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">murongxdb</span>
+        <span>#1</span>
+        <span>2026/12/26 21:57</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>想看任何东西必须都要登录。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427850"><p>想看任何东西必须都要登录。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427850">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427850" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">maxwellsyc</span>
+        <span>#2</span>
+        <span>2026/12/26 22:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 对不起，是怕有机器趴数据，自己整理的不容易，用户协议与隐私协议可以交给 ai 去读，个人开发，担保非商业。希望您能理解。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427859"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 对不起，是怕有机器趴数据，自己整理的不容易，用户协议与隐私协议可以交给 ai 去读，个人开发，担保非商业。希望您能理解。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427859">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427859" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">murongxdb</span>
+        <span>#3</span>
+        <span>2026/12/26 22:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> 理解，可能不适合我。第一眼没看到我想要的东西，我就直接放弃了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427879"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> 理解，可能不适合我。第一眼没看到我想要的东西，我就直接放弃了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427879">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427879" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">maxwellsyc</span>
+        <span>#4</span>
+        <span>2026/12/26 22:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 您想要获取什么呢，可以告诉我吗，我看看能不能补进去，刚上线，想得到些反馈，谢谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427883"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 您想要获取什么呢，可以告诉我吗，我看看能不能补进去，刚上线，想得到些反馈，谢谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427883">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427883" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">murongxdb</span>
+        <span>#5</span>
+        <span>2026/12/26 22:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> #4 你说你这个是一个评测网站，我进去第一眼就想看到评测内容，但没有看到，还必须登录，所以我就放弃了。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427915"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> #4 你说你这个是一个评测网站，我进去第一眼就想看到评测内容，但没有看到，还必须登录，所以我就放弃了。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427915">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427915" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">maxwellsyc</span>
+        <span>#6</span>
+        <span>2026/12/26 22:54</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 感谢你的建议，我回应了 10 铜币，感谢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427933"><p>@<a href="/member/murongxdb" target="_blank" rel="noopener noreferrer">murongxdb</a> 感谢你的建议，我回应了 10 铜币，感谢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427933">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427933" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">murongxdb</span>
+        <span>#7</span>
+        <span>2026/12/26 22:55</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> #6 不客气，个人认为内容平台不能这么封闭。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18427936"><p>@<a href="/member/maxwellsyc" target="_blank" rel="noopener noreferrer">maxwellsyc</a> #6 不客气，个人认为内容平台不能这么封闭。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18427936">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18427936" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">deplives</span>
+        <span>#8</span>
+        <span>2026/12/27 00:26</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>看个这玩意儿还要登录，打扰了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18428039"><p>看个这玩意儿还要登录，打扰了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18428039">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18428039" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">honjow</span>
+        <span>#9</span>
+        <span>2026/12/27 01:46</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>打开一看直接关闭</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18428088"><p>打开一看直接关闭</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18428088">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18428088" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Cabana</span>
+        <span>#10</span>
+        <span>2026/12/27 01:57</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>直接就能看的评测站一大把，为啥我非得来你这？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18428095"><p>直接就能看的评测站一大把，为啥我非得来你这？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18428095">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267846#reply18428095" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>抛弃 Electron，拥抱 Rust：我给 Windows 写了一款类 Infuse 的原生 4K HDR 播放器（送 15 枚终身 Pro 码） | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-26/">返回日报</a>
+      <div class="source-chip">V2EX #2</div>
+      <h1>抛弃 Electron，拥抱 Rust：我给 Windows 写了一款类 Infuse 的原生 4K HDR 播放器（送 15 枚终身 Pro 码）</h1>
+      <p class="original-title">抛弃 Electron，拥抱 Rust：我给 Windows 写了一款类 Infuse 的原生 4K HDR 播放器（送 15 枚终身 Pro 码）</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 1024pb</span>
+        <span>热度 89</span>
+        <span>回复 89</span>
+        <span>2026/12/26 10:49</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1267747" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1267747.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>大家好，自己平时用 NAS、Emby 和几个网盘囤片。在 Apple 生态有 Infuse / VidHub，但回到 Windows 主力机上一直找不到太合适的，最近 V 站这类播放器应用也多了起来，想了很久，做都做了，这款专为 Windows 10/11 (64 位) 打造的原生桌面影院播放器 —— Vision，发来请各位 V 友体验拍砖。</li><li>真 4K HDR 与实时画质增强 底层 libmpv gpu-next 原生硬解，支持 10-bit HDR 原色输出、暗部去色带、实时清晰度增强、功放/回音壁无损音频直通与夜间人声增强。</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>大家好，自己平时用 NAS、Emby 和几个网盘囤片。在 Apple 生态有 Infuse / VidHub，但回到 Windows 主力机上一直找不到太合适的，最近 V 站这类播放器应用也多了起来，想了很久，做都做了，这款专为 Windows 10/11 (64 位) 打造的原生桌面影院播放器 —— <strong>Vision</strong>，发来请各位 V 友体验拍砖。</p>
+
+核心特性
+<ol>
+<li>
+<strong>真 4K HDR 与实时画质增强</strong><ul>
+<li>底层 <code>libmpv gpu-next</code> 原生硬解，支持 10-bit HDR 原色输出、暗部去色带、实时清晰度增强、功放/回音壁无损音频直通与夜间人声增强。</li>
+</ul>
+</li>
+<li>
+<strong>多存储源一站聚合</strong><ul>
+<li>本地硬盘、SMB、WebDAV、OpenList/AList；</li>
+<li><strong>Emby 4.x / Jellyfin 10.8–12.x</strong></li>
+<li><strong>国内主流网盘直连</strong>：百度 / 115 / 夸克 / 阿里 / UC / 123 / 光鸭 / 迅雷（多数支持扫码接入）。</li>
+</ul>
+</li>
+<li>
+<strong>免配置智能海报墙</strong><ul>
+<li>优先读取本地 NFO 与海报，同时内置免代理、免自申请 TMDB Key 的开箱刮削，支持手动纠偏。</li>
+</ul>
+</li>
+<li>
+<strong>细节优化</strong><ul>
+<li>中英双字幕同屏、在线字幕匹配、<strong>HDR 字幕亮度调节</strong>（OLED 屏晚上看白字不再刺眼）。</li>
+</ul>
+</li>
+<li>
+<strong>本地优先 &amp; 零账号加密同步</strong><ul>
+<li>不强制注册账号、无广告。多台电脑同步播放进度和媒体源时，用你自己的口令在本地做 <strong>AES-256-GCM</strong> 端到端加密，直接存到你自己的 WebDAV / NAS，不经过我的服务器。</li>
+</ul>
+</li>
+</ol>
+实机截图预览
+<p><strong>首页与智能海报墙（本地 / NAS / Emby / 网盘聚合）：</strong></p>
+<p></p>
+<p></p>
+<p><strong>4K HDR10 原色直通与实时信号监测（<code>gpu-next · D3D11 / bt.2020 pq 4000 nits / 0 丢帧</code>）：</strong></p>
+<p></p>
+<p><strong>多源与主流网盘一键扫码接入 &amp; 影片详情页：</strong></p>
+<p></p>
+<p></p>
+<p>官网与下载：<a href="https://visionmedia.app/?ref=v2ex" target="_blank" rel="noopener noreferrer">https://visionmedia.app/?ref=v2ex</a><br />
+Emby / Jellyfin 服主白名单指南：<a href="https://visionmedia.app/emby-whitelist" target="_blank" rel="noopener noreferrer">https://visionmedia.app/emby-whitelist</a></p>
+<blockquote>
+<p><strong>安全透明说明</strong>：个人独立开发暂未购买商业 EV 代码签名证书，Windows 首次安装可能触发蓝色 SmartScreen 提示，点「更多信息 → 仍要运行」即可。如果担心，建议下载后直接丢进 VirusTotal 扫描核验。</p>
+</blockquote>
+
+V 友送码规则（共 15 枚终身 Pro 码）
+<p>欢迎大家下载体验并挑刺（画质、字幕、网盘/Emby 兼容、UI 细节都可以）：</p>
+<p><strong>随机抽 15 枚</strong>：24 小时后（12 月 27 日 10:00）从有效回复的楼层中随机抽 10 位送出终身 Pro 激活码；</p>
+<p>回帖时可顺手附一个 <strong>Base64 编码的邮箱</strong>（或者中奖后用对</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>大家好，自己平时用 NAS、Emby 和几个网盘囤片。在 Apple 生态有 Infuse / VidHub，但回到 Windows 主力机上一直找不到太合适的，最近 V 站这类播放器应用也多了起来，想了很久，做都做了，这款专为 Windows 10/11 (64 位) 打造的原生桌面影院播放器 —— <strong>Vision</strong>，发来请各位 V 友体验拍砖。</p>
+
+核心特性
+<ol>
+<li>
+<strong>真 4K HDR 与实时画质增强</strong><ul>
+<li>底层 <code>libmpv gpu-next</code> 原生硬解，支持 10-bit HDR 原色输出、暗部去色带、实时清晰度增强、功放/回音壁无损音频直通与夜间人声增强。</li>
+</ul>
+</li>
+<li>
+<strong>多存储源一站聚合</strong><ul>
+<li>本地硬盘、SMB、WebDAV、OpenList/AList；</li>
+<li><strong>Emby 4.x / Jellyfin 10.8–12.x</strong></li>
+<li><strong>国内主流网盘直连</strong>：百度 / 115 / 夸克 / 阿里 / UC / 123 / 光鸭 / 迅雷（多数支持扫码接入）。</li>
+</ul>
+</li>
+<li>
+<strong>免配置智能海报墙</strong><ul>
+<li>优先读取本地 NFO 与海报，同时内置免代理、免自申请 TMDB Key 的开箱刮削，支持手动纠偏。</li>
+</ul>
+</li>
+<li>
+<strong>细节优化</strong><ul>
+<li>中英双字幕同屏、在线字幕匹配、<strong>HDR 字幕亮度调节</strong>（OLED 屏晚上看白字不再刺眼）。</li>
+</ul>
+</li>
+<li>
+<strong>本地优先 &amp; 零账号加密同步</strong><ul>
+<li>不强制注册账号、无广告。多台电脑同步播放进度和媒体源时，用你自己的口令在本地做 <strong>AES-256-GCM</strong> 端到端加密，直接存到你自己的 WebDAV / NAS，不经过我的服务器。</li>
+</ul>
+</li>
+</ol>
+实机截图预览
+<p><strong>首页与智能海报墙（本地 / NAS / Emby / 网盘聚合）：</strong></p>
+<p></p>
+<p></p>
+<p><strong>4K HDR10 原色直通与实时信号监测（<code>gpu-next · D3D11 / bt.2020 pq 4000 nits / 0 丢帧</code>）：</strong></p>
+<p></p>
+<p><strong>多源与主流网盘一键扫码接入 &amp; 影片详情页：</strong></p>
+<p></p>
+<p></p>
+<p>官网与下载：<a href="https://visionmedia.app/?ref=v2ex" target="_blank" rel="noopener noreferrer">https://visionmedia.app/?ref=v2ex</a><br />
+Emby / Jellyfin 服主白名单指南：<a href="https://visionmedia.app/emby-whitelist" target="_blank" rel="noopener noreferrer">https://visionmedia.app/emby-whitelist</a></p>
+<blockquote>
+<p><strong>安全透明说明</strong>：个人独立开发暂未购买商业 EV 代码签名证书，Windows 首次安装可能触发蓝色 SmartScreen 提示，点「更多信息 → 仍要运行」即可。如果担心，建议下载后直接丢进 VirusTotal 扫描核验。</p>
+</blockquote>
+
+V 友送码规则（共 15 枚终身 Pro 码）
+<p>欢迎大家下载体验并挑刺（画质、字幕、网盘/Emby 兼容、UI 细节都可以）：</p>
+<p><strong>随机抽 15 枚</strong>：24 小时后（12 月 27 日 10:00）从有效回复的楼层中随机抽 10 位送出终身 Pro 激活码；</p>
+<p>回帖时可顺手附一个 <strong>Base64 编码的邮箱</strong>（或者中奖后用对</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">SenLief</span>
+        <span>#1</span>
+        <span>2026/12/26 10:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>做个分母 <a href="mailto:wvw@muse.ai" target="_blank" rel="noopener noreferrer">wvw@muse.ai</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426797"><p>做个分母 <a href="mailto:wvw@muse.ai" target="_blank" rel="noopener noreferrer">wvw@muse.ai</a></p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426797">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426797" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wagag</span>
+        <span>#2</span>
+        <span>2026/12/26 10:54</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>eHU2MDI3MTVAZ21haWwuY29t  谢谢大佬</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426799"><p>eHU2MDI3MTVAZ21haWwuY29t  谢谢大佬</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426799">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426799" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wwweng</span>
+        <span>#3</span>
+        <span>2026/12/26 10:56</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>站楼，希望中奖，b2FrLXF1aW50ZXQtbGFua3lAZHVjay5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426801"><p>站楼，希望中奖，b2FrLXF1aW50ZXQtbGFua3lAZHVjay5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426801">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426801" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">CalledKingsley</span>
+        <span>#4</span>
+        <span>2026/12/26 10:58</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>我说实话，windows 真的太缺这么一个设计在线的资源播放器了<br />
+而且 rust 占用也低，我觉得很适合 windows，毕竟内存很金贵<br />
+我是 emby 重度用户，windows 体验过 hills，还有一个别的叫啥来着一下忘记了，都没有很惊艳<br />
+我感觉 op 这个至少设计对胃了。<br />
+加油，我晚点下载下来看看，看有没有建议可以提一下<br />
+顺便问一句，弹幕做了吗<br />
+Y2FsbF9raW5nc2xleUAxNjMuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426808"><p>我说实话，windows 真的太缺这么一个设计在线的资源播放器了<br />
+而且 rust 占用也低，我觉得很适合 windows，毕竟内存很金贵<br />
+我是 emby 重度用户，windows 体验过 hills，还有一个别的叫啥来着一下忘记了，都没有很惊艳<br />
+我感觉 op 这个至少设计对胃了。<br />
+加油，我晚点下载下来看看，看有没有建议可以提一下<br />
+顺便问一句，弹幕做了吗<br />
+Y2FsbF9raW5nc2xleUAxNjMuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426808">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426808" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">GGBond0001</span>
+        <span>#5</span>
+        <span>2026/12/26 10:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>来了希望中奖，b3pvbmUtcGFudGhlci1rZXB0QGR1Y2suY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426809"><p>来了希望中奖，b3pvbmUtcGFudGhlci1rZXB0QGR1Y2suY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426809">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426809" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">eocp2020</span>
+        <span>#6</span>
+        <span>2026/12/26 11:03</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>参加一下，一会下载体验下 wins 端的播放器<br />
+cG02NjZAcHJvdG9ubWFpbC5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426820"><p>参加一下，一会下载体验下 wins 端的播放器<br />
+cG02NjZAcHJvdG9ubWFpbC5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426820">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426820" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">sanks666</span>
+        <span>#7</span>
+        <span>2026/12/26 11:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>来了，难得遇到个 windows 端的，希望中奖。<br />
+bmV3ZW5zdGNzbmY5NTA4QGdtYWlsLmNvbQ==</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426821"><p>来了，难得遇到个 windows 端的，希望中奖。<br />
+bmV3ZW5zdGNzbmY5NTA4QGdtYWlsLmNvbQ==</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426821">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426821" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">emberzhang</span>
+        <span>#8</span>
+        <span>2026/12/26 11:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>参与一下 ZW1iZXJ6aGFuZ0BnbWFpbC5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426823"><p>参与一下 ZW1iZXJ6aGFuZ0BnbWFpbC5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426823">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426823" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">dididi9527</span>
+        <span>#9</span>
+        <span>2026/12/26 11:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>aG90ZWxsQG91dGxvb2suY29t 谢谢老板</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426835"><p>aG90ZWxsQG91dGxvb2suY29t 谢谢老板</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426835">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426835" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">1024pb</span>
+        <span>#10</span>
+        <span>2026/12/26 11:26</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/CalledKingsley" target="_blank" rel="noopener noreferrer">CalledKingsley</a> 可以的兄弟，优先给你发一个，弹幕在后期迭代计划中，现在也有 7 天免激活 PRO 试用，体验有问题随时提，我一定及时更新。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426850"><p>@<a href="/member/CalledKingsley" target="_blank" rel="noopener noreferrer">CalledKingsley</a> 可以的兄弟，优先给你发一个，弹幕在后期迭代计划中，现在也有 7 天免激活 PRO 试用，体验有问题随时提，我一定及时更新。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426850">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426850" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">dabaov2</span>
+        <span>#11</span>
+        <span>2026/12/26 11:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>windows 原生 4K 不多见👍，支持大佬 YXdzbDY4OEA4OC5jb20=</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426859"><p>windows 原生 4K 不多见👍，支持大佬 YXdzbDY4OEA4OC5jb20=</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426859">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426859" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Shayan</span>
+        <span>#12</span>
+        <span>2026/12/26 11:40</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>Y2hyaXN0aWFuc3VuMzNAZ21haWwuY29t 参与支持</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426864"><p>Y2hyaXN0aWFuc3VuMzNAZ21haWwuY29t 参与支持</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426864">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426864" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">g2493247557</span>
+        <span>#13</span>
+        <span>2026/12/26 11:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>又一款拿 mpv 改改当付费软件的，我为什么不用开源免费的 mpv 呢</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426866"><p>又一款拿 mpv 改改当付费软件的，我为什么不用开源免费的 mpv 呢</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426866">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426866" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">jianny</span>
+        <span>#14</span>
+        <span>2026/12/26 11:46</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>重在参与 amlhbm55QGxpdmUuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426870"><p>重在参与 amlhbm55QGxpdmUuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426870">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426870" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">YYCX</span>
+        <span>#15</span>
+        <span>2026/12/26 11:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>终于有人想起来 Windows 了，看起来真不错，要是能多端都有就更完美了。参与下 YW5nZWx1ZW9AZ21haWwuY29t</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426879"><p>终于有人想起来 Windows 了，看起来真不错，要是能多端都有就更完美了。参与下 YW5nZWx1ZW9AZ21haWwuY29t</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426879">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426879" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">YYCX</span>
+        <span>#16</span>
+        <span>2026/12/26 11:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a> 顺便问下后续是否会支持杜比视界？现在因为下载的很多 web 视频是 dv 格式的，必须要用 emby 客户端，win 端 plex 客户端就无法正常显示，如果你这个可以支持就完美了</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426887"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a> 顺便问下后续是否会支持杜比视界？现在因为下载的很多 web 视频是 dv 格式的，必须要用 emby 客户端，win 端 plex 客户端就无法正常显示，如果你这个可以支持就完美了</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426887">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426887" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">1024pb</span>
+        <span>#17</span>
+        <span>2026/12/26 11:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/g2493247557" target="_blank" rel="noopener noreferrer">g2493247557</a> 确实，如果平时主要看本地文件、习惯自己折腾 mpv.conf 和各种脚本插件，原版开源 mpv 本身就已经非常强了，完全没必要花钱。</p>
+<p>但绝大多数人买单的其实不是底层播放内核，而是 mpv 本身没有的那一大块省心体验：</p>
+<ul>
+<li>本地 / NAS / Emby / Jellyfin / 热门网盘扫码直连的一站式聚合；</li>
+<li>免代理、免折腾 TMDB Key 的开箱海报墙与继续观看；</li>
+<li>中英双字幕、在线搜字幕这些现成交互；</li>
+<li>无账号、走自己 WebDAV 端到端加密的跨电脑进度同步。</li>
+</ul>
+<p>就像 iOS/macOS 上虽然也有免费开源播放器，但大家还是愿意为 Infuse 省下来的时间和完整体验买单一样。当然 Vision 也有永久免费版和 7 天免绑卡试用，觉得原版 mpv 顺手就用 mpv，想省心开箱看片也可以随手试试看~</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426890"><p>@<a href="/member/g2493247557" target="_blank" rel="noopener noreferrer">g2493247557</a> 确实，如果平时主要看本地文件、习惯自己折腾 mpv.conf 和各种脚本插件，原版开源 mpv 本身就已经非常强了，完全没必要花钱。</p>
+<p>但绝大多数人买单的其实不是底层播放内核，而是 mpv 本身没有的那一大块省心体验：</p>
+<ul>
+<li>本地 / NAS / Emby / Jellyfin / 热门网盘扫码直连的一站式聚合；</li>
+<li>免代理、免折腾 TMDB Key 的开箱海报墙与继续观看；</li>
+<li>中英双字幕、在线搜字幕这些现成交互；</li>
+<li>无账号、走自己 WebDAV 端到端加密的跨电脑进度同步。</li>
+</ul>
+<p>就像 iOS/macOS 上虽然也有免费开源播放器，但大家还是愿意为 Infuse 省下来的时间和完整体验买单一样。当然 Vision 也有永久免费版和 7 天免绑卡试用，觉得原版 mpv 顺手就用 mpv，想省心开箱看片也可以随手试试看~</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426890">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426890" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">1024pb</span>
+        <span>#18</span>
+        <span>2026/12/26 11:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a> 已经支持了！你说的 WEB-DL 杜比视界可以直接正常播，不管你是 HDR 显示器还是普通屏幕都能正常显示。</p>
+<p>软件自带 7 天免绑卡试用，你可以直接拿手头的 DV 片子试一试；要是碰到个别片源显示异常，随时联系我，我随时修，至于 plex 我计划迭代更新，它的接入方式和 emby 和 jellyfin 还有些不一样。先下载试试吧，好兄弟</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426893"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a> 已经支持了！你说的 WEB-DL 杜比视界可以直接正常播，不管你是 HDR 显示器还是普通屏幕都能正常显示。</p>
+<p>软件自带 7 天免绑卡试用，你可以直接拿手头的 DV 片子试一试；要是碰到个别片源显示异常，随时联系我，我随时修，至于 plex 我计划迭代更新，它的接入方式和 emby 和 jellyfin 还有些不一样。先下载试试吧，好兄弟</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426893">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426893" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">1024pb</span>
+        <span>#19</span>
+        <span>2026/12/26 12:07</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a><br />
+<a href="https://visionmedia.app/shots/dovi-demo.jpg" target="_blank" rel="noopener noreferrer">https://visionmedia.app/shots/dovi-demo.jpg</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426899"><p>@<a href="/member/YYCX" target="_blank" rel="noopener noreferrer">YYCX</a><br />
+<a href="https://visionmedia.app/shots/dovi-demo.jpg" target="_blank" rel="noopener noreferrer">https://visionmedia.app/shots/dovi-demo.jpg</a></p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426899">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426899" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wusibacg</span>
+        <span>#20</span>
+        <span>2026/12/26 12:11</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>aGFyb2xkd18zMTQxQG91dGxvb2suY29t<br />
+参与试试~</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18426908"><p>aGFyb2xkd18zMTQxQG91dGxvb2suY29t<br />
+参与试试~</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18426908">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1267747#reply18426908" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

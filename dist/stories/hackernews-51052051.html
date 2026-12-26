@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Freenet 1.0 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-26/">返回日报</a>
+      <div class="source-chip">Hacker News #8</div>
+      <h1>Freenet 1.0</h1>
+      <p class="original-title">Freenet 1.0</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 theanonymousone</span>
+        <span>热度 1138</span>
+        <span>回复 389</span>
+        <span>2026/12/26 02:01</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=51052051" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://freenet.org/about/news/freenet-1-0/" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-51052051.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>December 25, 2026 · Ian ClarkeToday we’re releasing Freenet 1.0.Freenet is a decentralized replacement for the World Wide Web. It allows developers to build real-time applications without servers, and without giving anyone, including the application’s creator, inherent control over its users.People reach Freenet the same way they reach the web: through a web browser, or through native apps that talk to Freenet’s API. Every website runs on servers that someone owns, pays for, and controls. Freenet apps need no servers. Freenet is a collective of its users: everyone running a node contributes a little bandwidth, storage, and processing power, and together those computers host every app on the network. Developers write an app, publish it to Freenet, and people load it straight from the network. As more people use an app, more peers hold and serve its data, so capacity grows with demand.People are already building their own systems on it: group chat (River), forums and imageboards (Fora), games like FreeChess and a shared 3D voxel world (VoxRedux), a collaborative pixel canvas (FreePlace), encrypted file transfer (FreeHole), microblogging (Freebird), search (clover-search), and dozens of blogs and independent publications. You can browse over 180 of them on Atlas, a discovery directory built on Freenet.Why 1.0?The network has now been up and running for a year. We’ve spent that year finding and fixing bugs, improving performance, and learning how routing and synchronization behave under real-world conditions.In many respects Freenet is still experimental. As our whitepaper notes, there are plenty of things we’d like to improve, open problems left to solve, and undoubtedly plenty of bugs we haven’t discovered yet. I think we’re ready for a larger audience, though. In fact, we need one: some things you can’t learn about a decentralized network until enough people are using it. If that exposes problems we haven’t anticipated, we’ll fix them.What does 1.0 mean for developers?1.0 is a commitment to backwards compatibility for applications. We’ll keep improving the contract and delegate interfaces, but in ways that preserve compatibility with contracts already deployed on the network. You can build on Freenet today with confidence that your app will keep working as Freenet evolves.To read more about the design, see the Freenet whitepaper, or check out the Quickstart, Tutorial, and Manual to get started.Get involvedYou can try Freenet in your browser through a gateway we host, or download and run your own node.If you’d like to meet other Freenet users and developers, come and join us on River, our decentralized group chat application.Finally, I’d like to thank everyone who has contributed to Freenet, whether by writing code, running a node, reporting bugs, donating money, or helping to spread the word.Merry Christmas!Ian ClarkeFounder, Freenet</li></ul>
+      
+      <p class="reason">命中 2 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">hn_submit</span>
+        
+        <span>2026/12/26 04:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If Freenet doesn't provide <i>strong</i> anonymity then it has essentially no USP compared to the "real" internet upon which it runs. The current internet is more or less decentralized as well with some caveats.<p>Anonymity not only breeds illegal and harmful content but also true free speech. These are two sides of the same coin essentially, you can't have one without the other. As long as people don't accept that we'll never have a "free" internet.</p><p>BTW: I'm a strong proponent of HORNET, the High Speed Onion Routing Network. This is essentially a version of the Tor network with the speed of the regular internet. Large scale adoption could make censorship untenable and would force countries like China and Russia off the internet.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51053353">If Freenet doesn't provide <i>strong</i> anonymity then it has essentially no USP compared to the "real" internet upon which it runs. The current internet is more or less decentralized as well with some caveats.<p>Anonymity not only breeds illegal and harmful content but also true free speech. These are two sides of the same coin essentially, you can't have one without the other. As long as people don't accept that we'll never have a "free" internet.</p><p>BTW: I'm a strong proponent of HORNET, the High Speed Onion Routing Network. This is essentially a version of the Tor network with the speed of the regular internet. Large scale adoption could make censorship untenable and would force countries like China and Russia off the internet.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51053353">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51053353" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">thadt</span>
+        
+        <span>2026/12/26 06:58</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This idea of "anonymous speech" is attractive, and was almost something we had for a short while. With the rise of the Internet, we unbound the physical limitations of publishing, allowing anyone with something to say a place to say it, with a nearly unbounded audience. And because production was limited, they could say it anonymously.<p>With the rise of AI, that time is passing. There is no more "open, anonymous speech" - not because you can't speak, but because there will be nobody left to listen. When any random person can be a thoughtful individual, or one of a cultivated army of bots engaged in at-scale manipulation, it would be unwise for us to continue to pay much heed to fully anonymous speech. And if someone does listen and they don't like your speech? AI gives everyone the tools to link anonymous speech through style analysis. Things that would once require significant time and effort could soon be a browser plugin.</p><p>I believe we still need the ability to speak anonymously, but IMHO it will require a return to the older days of reporting: where a trusted, skilled practitioner can relate stories from a source they've verified, but keep to themselves.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51054834">This idea of "anonymous speech" is attractive, and was almost something we had for a short while. With the rise of the Internet, we unbound the physical limitations of publishing, allowing anyone with something to say a place to say it, with a nearly unbounded audience. And because production was limited, they could say it anonymously.<p>With the rise of AI, that time is passing. There is no more "open, anonymous speech" - not because you can't speak, but because there will be nobody left to listen. When any random person can be a thoughtful individual, or one of a cultivated army of bots engaged in at-scale manipulation, it would be unwise for us to continue to pay much heed to fully anonymous speech. And if someone does listen and they don't like your speech? AI gives everyone the tools to link anonymous speech through style analysis. Things that would once require significant time and effort could soon be a browser plugin.</p><p>I believe we still need the ability to speak anonymously, but IMHO it will require a return to the older days of reporting: where a trusted, skilled practitioner can relate stories from a source they've verified, but keep to themselves.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51054834">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51054834" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">overfeed</span>
+        
+        <span>2026/12/26 12:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; ...not because you can't speak, but because there will be nobody left to listen.<p>It is important to reiterate that the right to free speech is not the right to an audience</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51057369">&gt; ...not because you can't speak, but because there will be nobody left to listen.<p>It is important to reiterate that the right to free speech is not the right to an audience</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51057369">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51057369" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">lambertsimnel</span>
+        
+        <span>2026/12/26 19:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; It is important to reiterate that the right to free speech is not the right to an audience<p>Freedom of speech should be more widely understood to imply the right to consume others' speech. If you're allowed to speak, but nobody is allowed to hear you, then you're de facto censored.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51059846">&gt; It is important to reiterate that the right to free speech is not the right to an audience<p>Freedom of speech should be more widely understood to imply the right to consume others' speech. If you're allowed to speak, but nobody is allowed to hear you, then you're de facto censored.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51059846">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51059846" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">qeternity</span>
+        
+        <span>2026/12/26 22:20</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This has been well established in the US: the act of listening is itself a form of speech, and people have a right to chose what they listen to.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51061314">This has been well established in the US: the act of listening is itself a form of speech, and people have a right to chose what they listen to.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51061314">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51061314" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">repeekad</span>
+        
+        <span>2026/12/26 22:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">What's not established in the US the that promoting someone else's speech should itself be speech.<p>Section 230 made sense in the simple days of the internet, but lets companies profit off algorithmic boosting of viral false/misleading content.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51061424">What's not established in the US the that promoting someone else's speech should itself be speech.<p>Section 230 made sense in the simple days of the internet, but lets companies profit off algorithmic boosting of viral false/misleading content.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51061424">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51061424" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">ndiddy</span>
+        
+        <span>2026/12/27 03:31</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">A couple years ago there was a case where a little girl choked herself to death after she was recommended a "blackout challenge" video on Tiktok. The courts decided that because she was recommended the video and didn't specifically search for it, Tiktok made an editorial decision to show it to her and therefore wasn't protected under Section 230. Tiktok didn't appeal the decision to the Supreme Court, so this is now how the law works in the Third Circuit (PA, NJ, DE). I'm not sure whether other courts have ruled on this.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51065525">A couple years ago there was a case where a little girl choked herself to death after she was recommended a "blackout challenge" video on Tiktok. The courts decided that because she was recommended the video and didn't specifically search for it, Tiktok made an editorial decision to show it to her and therefore wasn't protected under Section 230. Tiktok didn't appeal the decision to the Supreme Court, so this is now how the law works in the Third Circuit (PA, NJ, DE). I'm not sure whether other courts have ruled on this.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51065525">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51065525" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">r3trohack3r</span>
+        
+        <span>2026/12/26 23:10</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; algorithmic boosting<p>I think this is the crux of it - and why I see “platforming” as such a toxic word.</p><p>Many people use these platforms as social networks - and for this use case it _is_ censorship. But social networking is basically dead - having been replaced with social media. Social media is a variable rate reward machine that takes randos on the internet and hypes them in front of strangers.</p><p>We gotta bring back social networks where people are sharing their own content within their own social circles, not hyping strangers.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51061884">&gt; algorithmic boosting<p>I think this is the crux of it - and why I see “platforming” as such a toxic word.</p><p>Many people use these platforms as social networks - and for this use case it _is_ censorship. But social networking is basically dead - having been replaced with social media. Social media is a variable rate reward machine that takes randos on the internet and hypes them in front of strangers.</p><p>We gotta bring back social networks where people are sharing their own content within their own social circles, not hyping strangers.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51061884">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51061884" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">kalenx</span>
+        
+        <span>2026/12/26 12:57</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I think their point is more in the line of "the right to get a non-deceptive audience". Which was basically a non issue before AI (at least for the regular Joe), but is a problem now. What's the point on expressing an idea against a tyrannical government, even if you have perfect anonymity, if the said government can just use billions of AI agents to build a fake community around _you_ and essentially make you do their bidding? In a nutshell, free speech then expose you to level of manipulation never seen before.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51057573">I think their point is more in the line of "the right to get a non-deceptive audience". Which was basically a non issue before AI (at least for the regular Joe), but is a problem now. What's the point on expressing an idea against a tyrannical government, even if you have perfect anonymity, if the said government can just use billions of AI agents to build a fake community around _you_ and essentially make you do their bidding? In a nutshell, free speech then expose you to level of manipulation never seen before.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51057573">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51057573" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">scotty79</span>
+        
+        <span>2026/12/26 16:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; the right to get a non-deceptive audience<p>You never had that right either, because you didn't have right to any audience. The only right was that you won't be prevented from trying to get some. And even this right is now in question, because with model communication tools that enabled them, people abused it massively both commercialy and non-commercially (out of their own stupidity or incited by state level actors) inflicting massive real world harm.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51058773">&gt; the right to get a non-deceptive audience<p>You never had that right either, because you didn't have right to any audience. The only right was that you won't be prevented from trying to get some. And even this right is now in question, because with model communication tools that enabled them, people abused it massively both commercialy and non-commercially (out of their own stupidity or incited by state level actors) inflicting massive real world harm.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51058773">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51058773" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">raulparada</span>
+        
+        <span>2026/12/26 18:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; The only right was that you won't be prevented from trying to get some<p>Isn’t it their point that exactly this is now gone? I _am_ prevented from an audience if there’s a sea of bots (indistinguishable from myself) drowning all channels.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51059551">&gt; The only right was that you won't be prevented from trying to get some<p>Isn’t it their point that exactly this is now gone? I _am_ prevented from an audience if there’s a sea of bots (indistinguishable from myself) drowning all channels.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51059551">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51059551" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">scotty79</span>
+        
+        <span>2026/12/26 19:30</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You can still try. You have the most advanced communication tools that pretty random people successfully use to reach millions.<p>What's more, now you have AI tools to craft your message potentially better than what you could have imagined few years ago.</p><p>The complaint is mostly that everyone else has the same ultrapowerful capabilities as you. And as always richer people and entiries have a bit more.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51059933">You can still try. You have the most advanced communication tools that pretty random people successfully use to reach millions.<p>What's more, now you have AI tools to craft your message potentially better than what you could have imagined few years ago.</p><p>The complaint is mostly that everyone else has the same ultrapowerful capabilities as you. And as always richer people and entiries have a bit more.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51059933">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51059933" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">raulparada</span>
+        
+        <span>2026/12/26 22:22</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Ah no, the complaint isn’t about peers outcompeting your message, it’s about the government/others entities potentially sabotaging genuine communication through the means discussed.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51061338">Ah no, the complaint isn’t about peers outcompeting your message, it’s about the government/others entities potentially sabotaging genuine communication through the means discussed.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51061338">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51061338" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">scotty79</span>
+        
+        <span>2026/12/26 22:54</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I file this under "rich always have more influence".</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51061684">I file this under "rich always have more influence".</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51061684">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51061684" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">pixl97</span>
+        
+        <span>2026/12/27 01:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Eh, this isn't the same problem as in the past. Think of it like snow. A little bit isn't an issue. Once there is a lot a rich person could have a snow plow to clear their way when you only have a shovel.<p>But now imagine a heaping mountain of snow towering over your neighborhood and blocking out the sun. Your just one avalanche away from being buried forever.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51063861">Eh, this isn't the same problem as in the past. Think of it like snow. A little bit isn't an issue. Once there is a lot a rich person could have a snow plow to clear their way when you only have a shovel.<p>But now imagine a heaping mountain of snow towering over your neighborhood and blocking out the sun. Your just one avalanche away from being buried forever.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51063861">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51063861" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">skrtskrt</span>
+        
+        <span>2026/12/26 20:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It must be painful to twist yourself up this hard to make a distinction with no difference</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51060489">It must be painful to twist yourself up this hard to make a distinction with no difference</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51060489">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51060489" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">NooneAtAll5</span>
+        
+        <span>2026/12/26 16:19</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">his*</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51058765">his*</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51058765">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51058765" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Thorentis</span>
+        
+        <span>2026/12/26 20:02</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I think what was previously taken for granted was that if you did get an audience, then that audience was human, and could respond on the basis of being human.<p>Now, you have no way of knowing if those consuming (and responding to) your content are human or not, which sort of negates the benefits of not just free speech, but speech in general.</p><p>The best analogy I can think of off the cuff is imagine going to an open mic comedy night where nothing is off limits, but (unknown to you) the entire audience is robots. If you found out afterwards, no matter what you said, you'd feel like you'd wasted your time.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51060177">I think what was previously taken for granted was that if you did get an audience, then that audience was human, and could respond on the basis of being human.<p>Now, you have no way of knowing if those consuming (and responding to) your content are human or not, which sort of negates the benefits of not just free speech, but speech in general.</p><p>The best analogy I can think of off the cuff is imagine going to an open mic comedy night where nothing is off limits, but (unknown to you) the entire audience is robots. If you found out afterwards, no matter what you said, you'd feel like you'd wasted your time.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51060177">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51060177" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Melatonic</span>
+        
+        <span>2026/12/26 16:52</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The right to free speech does imply the right to be a part of a chosen audience - should that audience exist</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51058939">The right to free speech does imply the right to be a part of a chosen audience - should that audience exist</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51058939">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51058939" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">vineyardmike</span>
+        
+        <span>2026/12/26 13:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">All speech on the internet now could be junk LLM output, or worse, malicious speech and propaganda. It could be like social feed comment sections - bait to get us to reply and consume more emotionally charged outrage. It could be like Quora - bait to get us to reply because they're selling the illusion of an audience. It could be a honey pot by the government, it could be a paid ad from a corporation, or a secret ad from a political group. It could be misinformation by a lunatic with a tinfoil hat, or it could be low-effort LARPing by someone pretending to have knowledge and insight. And it could be an army of LLMs operating at massive scale to recreate any and all of the above.<p>We'd do well to be skeptical before making ourselves an audience to anonymous speech, despite all we lose when we lose anonymity.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51057787">All speech on the internet now could be junk LLM output, or worse, malicious speech and propaganda. It could be like social feed comment sections - bait to get us to reply and consume more emotionally charged outrage. It could be like Quora - bait to get us to reply because they're selling the illusion of an audience. It could be a honey pot by the government, it could be a paid ad from a corporation, or a secret ad from a political group. It could be misinformation by a lunatic with a tinfoil hat, or it could be low-effort LARPing by someone pretending to have knowledge and insight. And it could be an army of LLMs operating at massive scale to recreate any and all of the above.<p>We'd do well to be skeptical before making ourselves an audience to anonymous speech, despite all we lose when we lose anonymity.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51057787">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51057787" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
