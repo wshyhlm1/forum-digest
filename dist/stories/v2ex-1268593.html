@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隔空投送传文本不方便解决方案 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-29/">返回日报</a>
+      <div class="source-chip">V2EX #3</div>
+      <h1>隔空投送传文本不方便解决方案</h1>
+      <p class="original-title">隔空投送传文本不方便解决方案</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 youngliu</span>
+        <span>热度 3</span>
+        <span>回复 3</span>
+        <span>2026/12/29 21:03</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1268593" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1268593.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>使用隔空投送每次想投送文本，还得在备忘录写文本，再投到另一个设备。用起来很不方便，所以让 AI 开发了一个 iOS 端和 Mac 端的 APP: EasySend</li><li>当前安装包仅 3.7M，数据安全，没有服务器，附近设备且支持蓝牙传输。</li></ul>
+      
+      <p class="reason">命中 4 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>使用隔空投送每次想投送文本，还得在备忘录写文本，再投到另一个设备。用起来很不方便，所以让 AI 开发了一个 iOS 端和 Mac 端的 APP: EasySend</p>
+<p>当前安装包仅 3.7M，数据安全，没有服务器，附近设备且支持蓝牙传输。</p>
+<p>核心传输协议开源：<a href="https://github.com/youngliuxx/EasySendCore" target="_blank" rel="noopener noreferrer">https://github.com/youngliuxx/EasySendCore</a></p>
+<p>下载地址：<br />
+iOS： <a href="https://apps.apple.com/us/app/easysend-lan-file-transfer/id6848445462" target="_blank" rel="noopener noreferrer">https://apps.apple.com/us/app/easysend-lan-file-transfer/id6848445462</a> (大陆还没上架，还没备案)<br />
+苹果： <a href="https://github.com/youngliuxx/EasySendCore/releases" target="_blank" rel="noopener noreferrer">https://github.com/youngliuxx/EasySendCore/releases</a></p>
+<ul>
+<li>
+<ul>
+<li><strong>交互模型</strong></li>
+<li>EasySend：按设备的微信式单聊 + 实时协同画板</li>
+<li>AirDrop：一次性文件投递，无会话与历史</li>
+</ul>
+</li>
+<li>
+<strong>纯文本 / 链接发送</strong><ul>
+<li>EasySend：原生直接发送，支持可选自动写入剪贴板</li>
+<li>AirDrop：不支持裸发纯文本（需借道备忘录/文件）</li>
+</ul>
+</li>
+<li>
+<strong>多端实时文字协同</strong><ul>
+<li>EasySend：支持（内置 CRDT 无中心画板）</li>
+<li>AirDrop：不支持</li>
+</ul>
+</li>
+<li>
+<strong>跨 Apple ID 免确认直发</strong><ul>
+<li>EasySend：6 位码配对一次后永久互信，可随时吊销</li>
+<li>AirDrop：每次需开“对所有人 10 分钟”并手动点接受</li>
+</ul>
+</li>
+<li>
+<strong>设备备注名 / 查 IP 与状态</strong><ul>
+<li>EasySend：支持本地自定义别名、实时在线态、IP、UUID</li>
+<li>AirDrop：不支持</li>
+</ul>
+</li>
+<li>
+<strong>传输速度与失败重试</strong><ul>
+<li>EasySend：显示实时 MB/s、进度环、支持失败单条重试</li>
+<li>AirDrop：仅圆环动画，无速度，失败需重新发起</li>
+</ul>
+</li>
+<li>
+<strong>蓝牙识别与传输</strong><ul>
+<li>EasySend：支持蓝牙传输</li>
+<li>AirDrop：仅限 Wi-Fi</li>
+</ul>
+</li>
+</ul>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>使用隔空投送每次想投送文本，还得在备忘录写文本，再投到另一个设备。用起来很不方便，所以让 AI 开发了一个 iOS 端和 Mac 端的 APP: EasySend</p>
+<p>当前安装包仅 3.7M，数据安全，没有服务器，附近设备且支持蓝牙传输。</p>
+<p>核心传输协议开源：<a href="https://github.com/youngliuxx/EasySendCore" target="_blank" rel="noopener noreferrer">https://github.com/youngliuxx/EasySendCore</a></p>
+<p>下载地址：<br />
+iOS: <a href="https://apps.apple.com/us/app/easysend-lan-file-transfer/id6848445462" target="_blank" rel="noopener noreferrer">https://apps.apple.com/us/app/easysend-lan-file-transfer/id6848445462</a> (大陆还没上架，还没备案)<br />
+Mac: <a href="https://github.com/youngliuxx/EasySendCore/releases" target="_blank" rel="noopener noreferrer">https://github.com/youngliuxx/EasySendCore/releases</a></p>
+<ul>
+<li>
+<ul>
+<li><strong>交互模型</strong></li>
+<li>EasySend：按设备的微信式单聊 + 实时协同画板</li>
+<li>AirDrop：一次性文件投递，无会话与历史</li>
+</ul>
+</li>
+<li>
+<strong>纯文本 / 链接发送</strong><ul>
+<li>EasySend：原生直接发送，支持可选自动写入剪贴板</li>
+<li>AirDrop：不支持裸发纯文本（需借道备忘录/文件）</li>
+</ul>
+</li>
+<li>
+<strong>多端实时文字协同</strong><ul>
+<li>EasySend：支持（内置 CRDT 无中心画板）</li>
+<li>AirDrop：不支持</li>
+</ul>
+</li>
+<li>
+<strong>跨 Apple ID 免确认直发</strong><ul>
+<li>EasySend：6 位码配对一次后永久互信，可随时吊销</li>
+<li>AirDrop：每次需开“对所有人 10 分钟”并手动点接受</li>
+</ul>
+</li>
+<li>
+<strong>设备备注名 / 查 IP 与状态</strong><ul>
+<li>EasySend：支持本地自定义别名、实时在线态、IP、UUID</li>
+<li>AirDrop：不支持</li>
+</ul>
+</li>
+<li>
+<strong>传输速度与失败重试</strong><ul>
+<li>EasySend：显示实时 MB/s、进度环、支持失败单条重试</li>
+<li>AirDrop：仅圆环动画，无速度，失败需重新发起</li>
+</ul>
+</li>
+<li>
+<strong>蓝牙识别与传输</strong><ul>
+<li>EasySend：支持蓝牙传输</li>
+<li>AirDrop：仅 Wi-Fi</li>
+</ul>
+</li>
+</ul>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">3</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Rickkkkkkk</span>
+        <span>#1</span>
+        <span>2026/12/29 21:17</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>如果你相信微信输入法的话，跨设备复制是相当好用。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18437136"><p>如果你相信微信输入法的话，跨设备复制是相当好用。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18437136">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1268593#reply18437136" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">Building</span>
+        <span>#2</span>
+        <span>2026/12/29 23:01</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>有没有可能备忘录有一个 Collaborate 功能？</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18437331"><p>有没有可能备忘录有一个 Collaborate 功能？</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18437331">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1268593#reply18437331" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">gigishy</span>
+        <span>#3</span>
+        <span>2026/12/30 01:44</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>啊，我每次都是选中文本，然后点 share，点 AirDrop 投送给其他人或者其他设备的。<br />
+难道我是用的苹果特殊给我定制的 iOS？！</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18437494"><p>啊，我每次都是选中文本，然后点 share，点 AirDrop 投送给其他人或者其他设备的。<br />
+难道我是用的苹果特殊给我定制的 iOS？！</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18437494">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1268593#reply18437494" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
