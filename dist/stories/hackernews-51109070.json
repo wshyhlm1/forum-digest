@@ -1,0 +1,382 @@
+{
+  "id": 51109070,
+  "storyKey": "hackernews-51109070",
+  "source": "hackernews",
+  "sourceLabel": "Hacker News",
+  "rank": 9,
+  "sourceRank": 9,
+  "type": "story",
+  "title": "A 26-year-old glibc bug that gives you root without a password",
+  "titleZh": "A 26-year-old glibc bug that gives you root without a password",
+  "url": "https://wakefield.co/research/glibc-local-privilege-escalation",
+  "domain": "wakefield.co",
+  "hnUrl": "https://news.ycombinator.com/item?id=51109070",
+  "discussionUrl": "https://news.ycombinator.com/item?id=51109070",
+  "author": "MrFinch",
+  "score": 1202,
+  "publishedAt": "2026-12-29T20:01:30.000Z",
+  "commentsCount": 527,
+  "category": "AI",
+  "relevanceScore": 100,
+  "relevanceReason": "命中 2 个 AI/科技关键词。",
+  "hotScore": 4290.2,
+  "snapshotBestRank": 1,
+  "snapshotBestRankSource": "topstories",
+  "snapshotMaxScore": 1202,
+  "snapshotMaxComments": 527,
+  "snapshotFirstSeenAt": "2026-12-29T21:54:58.676Z",
+  "snapshotLastSeenAt": "2026-12-30T13:08:26.158Z",
+  "snapshotAppearances": 6,
+  "textRawHtml": "",
+  "textZhHtml": "",
+  "summaryRaw": [
+    "We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch and helped glibc fix it. Most systems are still vulnerable. Are you affected? ↓ Yigit Colakoglu, Toon Kling, Ozgun Kultekin, and Taha Biyikli at Wakefield",
+    "Nov 2026 What counts as language In Linux, the LANGUAGE env variable controls the language programs respond with while OUTPUT_CHARSET selects the encoding used when printing. When testing glibc recently, Wakefield agents set LANGUAGE=de and OUTPUT_CHARSET=UTF-7 on Debian 12, and ran su with invalid arguments. $ OUTPUT_CHARSET='UTF-7//...02656.02657...' LANGUAGE=de su -Z +ACU-s: Ung+APw-ltige Option -- +ACU-c +AA56.02657.02658.02659... The pattern in line 2 came from the marker in OUTPUT_CHARSET. It should not have appeared in the error message. Digging into the code, we noticed that an encoding issue inside glibc led to attacker-controlled input being used as the second parameter in fprintf. There was a format string vulnerability in glibc itself! With this, it took our agents a couple of cents to write an exploit that dropped a root shell on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch. 1999 → 2000 Environment variable handling in glibc OUTPUT_CHARSET arrived in glibc in August 1999. glibc · c90a2db6 · Aug 22 1999 Full diff · Raw patch Ulrich Drepper was switching gettext, the part of glibc that looks up translations, over to glibc’s own character converter, gconv. Halfway through intl/loadmsgcat.c there’s a comment explaining what to do if the machine’s locale is set up wrong. glibc · intl/loadmsgcat.c @ c90a2db6 Commit · Full diff · Raw patch glibc's gettext looks up the message, then converts the translation to the character set your terminal uses. OUTPUT_CHARSET overrides that last step. Drepper had added a check for LANGUAGE a year earlier, but there’s no equivalent here. Even in a setuid program, glibc just called getenv(). This is the commit the glibc team points to in the advisory. That omission let us choose the encoding of a root process’s error messages. There was a second chance to catch it. On September 26, 2000, glibc got a list of environment variables to remove before starting a setuid program. glibc · sysdeps/generic/unsecvars.h @ 74955460 · Sep 26 2000 Commit · Full diff · Raw patch OUTPUT_CHARSET wasn’t on the list either. It had been around for over a year when glibc 2.2 shipped on November 9, 2000, with the new UTF-7 converter. In glibc 2.44, the same list has 34 names, each now ending in \\0 instead of being separated by commas. glibc · sysdeps/generic/unsecvars.h @ glibc-2.44 Still no OUTPUT_CHARSET. Sep 2000 UTF-7 and null termination UTF-7 was a workaround for mail systems that could only handle 7-bit ASCII. Bruno Haible added it to glibc in September 2000. Here’s his list of characters that get through unchanged. glibc · iconvdata/utf-7.c @ f6ad4726 · Sep 2000 Commit · Full diff · Raw patch Most other characters are written in Base64. Here’s the same su error in English and German on Debian 12. For comparison, we also converted “Ungültige Option” to UTF-7 with iconv.",
+    "Debian 12Message encoding 01 Start with an invalid option$ /usr/bin/su -Z /usr/bin/su: invalid option -- 'Z' Try 'su --help' for more information. 02 Switch to German$ LANGUAGE=de /usr/bin/su -Z /usr/bin/su: Ungültige Option -- Z Try 'su --help' for more information. 03 Convert just the phrase to UTF-7$ echo 'Ungültige Option' | iconv -f UTF-8 -t UTF-7 Ung+APw-ltige Option What su printed in our UTF-7 test+ACU-s: Ung+APw-ltige Option -- +ACU-c +AA56.02657.02658.02659...",
+    "The +APw- is just how UTF-7 writes ü. Now look at the second line. The message should have ended before it. Instead there’s a +AA, followed by a run of numbers. That’s the marker from OUTPUT_CHARSET, and su is printing it back to us. The +AA is what’s left of the null terminator. gettext converts it along with the rest of the message. glibc’s UTF-7 converter doesn’t pass a null byte through, so it writes it in Base64, just as it did with ü. Base64 turns every six bits into one letter, and six zero bits make an A. The null character is 16 zero bits: two As, with four bits left over.",
+    "That leaves three printable characters where the message should end. printf doesn’t stop at them. It prints +AA, then keeps going into the next bytes in memory, which hold the marker. On its own, this is an out-of-bounds read: su prints whatever happens to follow the message in memory. 2020 Changes introduced in 2020 That left the question of why the marker was sitting right after the message. And if all the code so far had shipped by 2000, why did the same test fail on CentOS 7 and Amazon Linux 2, which are far newer than that? The answer to both turned out to be in two commits from 2020. The first, from July, fixed an old iconv bug. In it, Arjun Shankar rewrote the parser for character set names. The new parser made a temporary copy of the name on the heap. glibc · 91927b7c · Jul 2020 · glibc 2.32 Full diff · Raw patch Two months later, a separate fix taught gettext to use that parser for OUTPUT_CHARSET. People wanted options like UTF-8//TRANSLIT to work. glibc · 7d4ec75e · Sep 2020 · glibc 2.33 Full diff · Raw patch Neither bug report was about translations running past the end of a buffer. But in our tests the translated message sometimes ended up in memory the parser had just used. That’s why the marker, which was part of the character set name, turned up in an error about an invalid option. Nov 2026 Local privilege escalation The marker showed that the error message extended past the end of the translation into bytes we controlled. That mattered because getopt passed the translated string as the second argument to fprintf: the format string."
+  ],
+  "summaryZh": [
+    "We reproduced the bug on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch and helped glibc fix it. Most systems are still vulnerable. Are you affected? ↓ Yigit Colakoglu, Toon Kling, Ozgun Kultekin, and Taha Biyikli at Wakefield",
+    "Nov 2026 What counts as language In Linux, the LANGUAGE env variable controls the language programs respond with while OUTPUT_CHARSET selects the encoding used when printing. When testing glibc recently, Wakefield agents set LANGUAGE=de and OUTPUT_CHARSET=UTF-7 on Debian 12, and ran su with invalid arguments. $ OUTPUT_CHARSET='UTF-7//...02656.02657...' LANGUAGE=de su -Z +ACU-s: Ung+APw-ltige Option -- +ACU-c +AA56.02657.02658.02659... The pattern in line 2 came from the marker in OUTPUT_CHARSET. It should not have appeared in the error message. Digging into the code, we noticed that an encoding issue inside glibc led to attacker-controlled input being used as the second parameter in fprintf. There was a format string vulnerability in glibc itself! With this, it took our agents a couple of cents to write an exploit that dropped a root shell on Debian, Ubuntu, RHEL, Fedora, Amazon Linux and Arch. 1999 → 2000 Environment variable handling in glibc OUTPUT_CHARSET arrived in glibc in August 1999. glibc · c90a2db6 · Aug 22 1999 Full diff · Raw patch Ulrich Drepper was switching gettext, the part of glibc that looks up translations, over to glibc’s own character converter, gconv. Halfway through intl/loadmsgcat.c there’s a comment explaining what to do if the machine’s locale is set up wrong. glibc · intl/loadmsgcat.c @ c90a2db6 Commit · Full diff · Raw patch glibc's gettext looks up the message, then converts the translation to the character set your terminal uses. OUTPUT_CHARSET overrides that last step. Drepper had added a check for LANGUAGE a year earlier, but there’s no equivalent here. Even in a setuid program, glibc just called getenv(). This is the commit the glibc team points to in the advisory. That omission let us choose the encoding of a root process’s error messages. There was a second chance to catch it. On September 26, 2000, glibc got a list of environment variables to remove before starting a setuid program. glibc · sysdeps/generic/unsecvars.h @ 74955460 · Sep 26 2000 Commit · Full diff · Raw patch OUTPUT_CHARSET wasn’t on the list either. It had been around for over a year when glibc 2.2 shipped on November 9, 2000, with the new UTF-7 converter. In glibc 2.44, the same list has 34 names, each now ending in \\0 instead of being separated by commas. glibc · sysdeps/generic/unsecvars.h @ glibc-2.44 Still no OUTPUT_CHARSET. Sep 2000 UTF-7 and null termination UTF-7 was a workaround for mail systems that could only handle 7-bit ASCII. Bruno Haible added it to glibc in September 2000. Here’s his list of characters that get through unchanged. glibc · iconvdata/utf-7.c @ f6ad4726 · Sep 2000 Commit · Full diff · Raw patch Most other characters are written in Base64. Here’s the same su error in English and German on Debian 12. For comparison, we also converted “Ungültige Option” to UTF-7 with iconv."
+  ],
+  "highlightsZh": [],
+  "translationStatus": "translated",
+  "contentHash": "bdfa598eeae323302506e64af0f0535e7ef701131d22bfdee38eaa1bdb7af60c",
+  "comments": [
+    {
+      "id": 51109974,
+      "commentKey": "hackernews-51109974",
+      "parentId": 51109070,
+      "author": "BoppreH",
+      "publishedAt": "2026-12-29T21:05:14.000Z",
+      "level": 1,
+      "hnUrl": "https://news.ycombinator.com/item?id=51109974",
+      "sourceUrl": "https://news.ycombinator.com/item?id=51109974",
+      "textRawHtml": "I'll say this every time: String Operations are Evil [1]. And there are <i>so many</i> unnecessary string operations at play here:<p>1. Blacklist of privileged env var names (glibc missed `OUTPUT_CHARSET`).</p><p>2. The charset \"name\" actually accepts programmable substitution rules.</p><p>3. Charset ignores unknown options, which is where the attacker smuggled the bytes.</p><p>4. Lists packed into strings with NUL separators.</p><p>5. NUL becoming `+AA` when UTF-7 encoded, changing the length computed by strlen and others.</p><p>6. gettext throws away the length it found, forcing callers to recalculate by looking for the NUL byte.</p><p>7. getopt passes the translated text to fprintf in the format string slot, which has another mini language, this time capable of writing to memory.</p><p>There are probably more that the AI and I missed. Because they all look like readable strings, the real complexity lies hidden and compounds with every workaround.</p><p>[1] <a href=\"https://boppreh.com/strings\" rel=\"nofollow\">https://boppreh.com/strings</a></p>",
+      "textZhHtml": "I'll say this every time: String Operations are Evil [1]. And there are <i>so many</i> unnecessary string operations at play here:<p>1. Blacklist of privileged env var names (glibc missed `OUTPUT_CHARSET`).</p><p>2. The charset \"name\" actually accepts programmable substitution rules.</p><p>3. Charset ignores unknown options, which is where the attacker smuggled the bytes.</p><p>4. Lists packed into strings with NUL separators.</p><p>5. NUL becoming `+AA` when UTF-7 encoded, changing the length computed by strlen and others.</p><p>6. gettext throws away the length it found, forcing callers to recalculate by looking for the NUL byte.</p><p>7. getopt passes the translated text to fprintf in the format string slot, which has another mini language, this time capable of writing to memory.</p><p>There are probably more that the AI and I missed. Because they all look like readable strings, the real complexity lies hidden and compounds with every workaround.</p><p>[1] <a href=\"https://boppreh.com/strings\" rel=\"nofollow\">https://boppreh.com/strings</a></p>",
+      "translationStatus": "translated",
+      "contentHash": "4e7819d5cac5563ef2e608f1d6af4f9c5df75048dda5f43c3ee25449b2acc618",
+      "children": [
+        {
+          "id": 51110172,
+          "commentKey": "hackernews-51110172",
+          "parentId": 51109974,
+          "author": "ahartmetz",
+          "publishedAt": "2026-12-29T21:18:54.000Z",
+          "level": 2,
+          "hnUrl": "https://news.ycombinator.com/item?id=51110172",
+          "sourceUrl": "https://news.ycombinator.com/item?id=51110172",
+          "textRawHtml": "Basically, the one way to have a chance at C programming is with a strings library. Have a string \"class\" that knows how long an instance is, which encoding it uses (spoiler: always UTF-8), and how to mutate it. The standard stuff is so bad.",
+          "textZhHtml": "Basically, the one way to have a chance at C programming is with a strings library. Have a string \"class\" that knows how long an instance is, which encoding it uses (spoiler: always UTF-8), and how to mutate it. The standard stuff is so bad.",
+          "translationStatus": "translated",
+          "contentHash": "58c4c35e70c3a5320c44c8f9e7e9f45e0dbb70c95cdd1f24218a1ebd626d9380",
+          "children": [
+            {
+              "id": 51111196,
+              "commentKey": "hackernews-51111196",
+              "parentId": 51110172,
+              "author": "josephg",
+              "publishedAt": "2026-12-29T22:30:56.000Z",
+              "level": 3,
+              "hnUrl": "https://news.ycombinator.com/item?id=51111196",
+              "sourceUrl": "https://news.ycombinator.com/item?id=51111196",
+              "textRawHtml": "The one way to have a chance at C programming is to use structs. Strings are only for input and output, and they should generally be parsed immediately. Then all internal operations should use structs. Use strings as output if you must for humans, but program to program communication should always be typed. JSON or a packed or aligned binary format.<p>I've worked with far too many \"smart\" engineers, who did a course in compilers that one time. Then decided some internal data structure should be stored as a string that we split on commas or something silly at runtime. It is always a bad idea. They never sufficiently think through the question of \"what happens if a comma shows up in user data\", or \"what happens if the string is malformed utf8\". When this stuff inevitably comes up, they hack around it badly and forget cases. And you end up with a massive overcomplicated, buggy, slow, module. Or a small, wrong module that's one prompt away from a security incident.</p><p>Don't do it.</p>",
+              "textZhHtml": "The one way to have a chance at C programming is to use structs. Strings are only for input and output, and they should generally be parsed immediately. Then all internal operations should use structs. Use strings as output if you must for humans, but program to program communication should always be typed. JSON or a packed or aligned binary format.<p>I've worked with far too many \"smart\" engineers, who did a course in compilers that one time. Then decided some internal data structure should be stored as a string that we split on commas or something silly at runtime. It is always a bad idea. They never sufficiently think through the question of \"what happens if a comma shows up in user data\", or \"what happens if the string is malformed utf8\". When this stuff inevitably comes up, they hack around it badly and forget cases. And you end up with a massive overcomplicated, buggy, slow, module. Or a small, wrong module that's one prompt away from a security incident.</p><p>Don't do it.</p>",
+              "translationStatus": "translated",
+              "contentHash": "f5e1d0b5374f96f524dd5aba73594536a9309a508581542e8644524a436af270",
+              "children": [
+                {
+                  "id": 51112126,
+                  "commentKey": "hackernews-51112126",
+                  "parentId": 51111196,
+                  "author": "foobiekr",
+                  "publishedAt": "2026-12-29T23:52:37.000Z",
+                  "level": 4,
+                  "hnUrl": "https://news.ycombinator.com/item?id=51112126",
+                  "sourceUrl": "https://news.ycombinator.com/item?id=51112126",
+                  "textRawHtml": "I am really confused how anyone who did a compiler course would end up with the kind of thinking you are describing. That is not at all what any compiler course for the last 30+ years would have taught someone about how to parse and build ASTs (or whatever structure they want).",
+                  "textZhHtml": "I am really confused how anyone who did a compiler course would end up with the kind of thinking you are describing. That is not at all what any compiler course for the last 30+ years would have taught someone about how to parse and build ASTs (or whatever structure they want).",
+                  "translationStatus": "translated",
+                  "contentHash": "11c7d4c957a1536774c2616f6ba61386ce0fc5e95a7f726bd0208d2871768b78",
+                  "children": [
+                    {
+                      "id": 51112350,
+                      "commentKey": "hackernews-51112350",
+                      "parentId": 51112126,
+                      "author": "sparkie",
+                      "publishedAt": "2026-12-30T00:11:53.000Z",
+                      "level": 5,
+                      "hnUrl": "https://news.ycombinator.com/item?id=51112350",
+                      "sourceUrl": "https://news.ycombinator.com/item?id=51112350",
+                      "textRawHtml": "Part of the issue is the \"unix philosophy\" has basically encouraged passing strings between programs, and parsing them has been a common source of bugs.<p>Ideally we want to pass <i>structured data</i> between programs - whether it be a binary format or structured text - but in the latter case, we obviously want a proper parser (LL/LR) - not the hacky unix way of using PCRE. Regex should parse regular languages - LR grammars should parse DCFLs. PCRE should parse nothing - they're a mistake.</p>",
+                      "textZhHtml": "Part of the issue is the \"unix philosophy\" has basically encouraged passing strings between programs, and parsing them has been a common source of bugs.<p>Ideally we want to pass <i>structured data</i> between programs - whether it be a binary format or structured text - but in the latter case, we obviously want a proper parser (LL/LR) - not the hacky unix way of using PCRE. Regex should parse regular languages - LR grammars should parse DCFLs. PCRE should parse nothing - they're a mistake.</p>",
+                      "translationStatus": "translated",
+                      "contentHash": "7cf73b1a92238913541e77a9b244bed926ed3be9fee420213ab0f1301e5dd76a",
+                      "children": [
+                        {
+                          "id": 51112750,
+                          "commentKey": "hackernews-51112750",
+                          "parentId": 51112350,
+                          "author": "technion",
+                          "publishedAt": "2026-12-30T01:00:38.000Z",
+                          "level": 6,
+                          "hnUrl": "https://news.ycombinator.com/item?id=51112750",
+                          "sourceUrl": "https://news.ycombinator.com/item?id=51112750",
+                          "textRawHtml": "This is basically powershell by the way. One of the great things ms has done was bring this out, scripting on windows is so powerful when every pipe passes an object specific to what it returns.",
+                          "textZhHtml": "This is basically powershell by the way. One of the great things ms has done was bring this out, scripting on windows is so powerful when every pipe passes an object specific to what it returns.",
+                          "translationStatus": "translated",
+                          "contentHash": "d9d77883be71df1cbed096bdb8f91e30f3154b602d4acbc551dda3bdc84c3e8b",
+                          "children": [
+                            {
+                              "id": 51113102,
+                              "commentKey": "hackernews-51113102",
+                              "parentId": 51112750,
+                              "author": "irundebian",
+                              "publishedAt": "2026-12-30T01:44:00.000Z",
+                              "level": 7,
+                              "hnUrl": "https://news.ycombinator.com/item?id=51113102",
+                              "sourceUrl": "https://news.ycombinator.com/item?id=51113102",
+                              "textRawHtml": "Yeah, it's great. I had reservation about it before because im Linux-biased but when I think about it, it's much better since interfaces become much clearer. This makes me think about rewriting Coreutils with this concept in mind.",
+                              "textZhHtml": "Yeah, it's great. I had reservation about it before because im Linux-biased but when I think about it, it's much better since interfaces become much clearer. This makes me think about rewriting Coreutils with this concept in mind.",
+                              "translationStatus": "translated",
+                              "contentHash": "94ca304be3e646099d3a1f4be661f00504a0ce6f9a335a4f0b7861b2fb697eb4",
+                              "children": [
+                                {
+                                  "id": 51114143,
+                                  "commentKey": "hackernews-51114143",
+                                  "parentId": 51113102,
+                                  "author": "jll29",
+                                  "publishedAt": "2026-12-30T03:55:27.000Z",
+                                  "level": 8,
+                                  "hnUrl": "https://news.ycombinator.com/item?id=51114143",
+                                  "sourceUrl": "https://news.ycombinator.com/item?id=51114143",
+                                  "textRawHtml": "I'd encourage you to write a brief RFC document about this first.",
+                                  "textZhHtml": "I'd encourage you to write a brief RFC document about this first.",
+                                  "translationStatus": "translated",
+                                  "contentHash": "c06f23f831239ecb2c95384d45337952c9950a6c80672ef1cec0c2f567d243ac",
+                                  "children": [],
+                                  "isDeleted": false
+                                },
+                                {
+                                  "id": 51113501,
+                                  "commentKey": "hackernews-51113501",
+                                  "parentId": 51113102,
+                                  "author": "jen20",
+                                  "publishedAt": "2026-12-30T02:31:09.000Z",
+                                  "level": 8,
+                                  "hnUrl": "https://news.ycombinator.com/item?id=51113501",
+                                  "sourceUrl": "https://news.ycombinator.com/item?id=51113501",
+                                  "textRawHtml": "NuShell has done a lot of work on this already.",
+                                  "textZhHtml": "NuShell has done a lot of work on this already.",
+                                  "translationStatus": "translated",
+                                  "contentHash": "522f8aac93a79bcace06bd6ae1d257341ec17340e19c57724ebe2930b363c5b9",
+                                  "children": [
+                                    {
+                                      "id": 51115318,
+                                      "commentKey": "hackernews-51115318",
+                                      "parentId": 51113501,
+                                      "author": "Eji1700",
+                                      "publishedAt": "2026-12-30T06:44:50.000Z",
+                                      "level": 9,
+                                      "hnUrl": "https://news.ycombinator.com/item?id=51115318",
+                                      "sourceUrl": "https://news.ycombinator.com/item?id=51115318",
+                                      "textRawHtml": "Yep, i'd love for it to hit 1.0 as I recall there being a few nasty gotchas still (mv one to memory was the one that i'll probably never encounter but still worries me).<p>Either way it blows my mind how long we've resisted strongly typed....well everything, when it's the best way to prevent all sorts of unintended behavior.  I get why, especially as memory overhead was a big deal (and fuck may be again), but dear god the amount of pain we've put ourselves through passing around nulls and strings is absurd.</p>",
+                                      "textZhHtml": "Yep, i'd love for it to hit 1.0 as I recall there being a few nasty gotchas still (mv one to memory was the one that i'll probably never encounter but still worries me).<p>Either way it blows my mind how long we've resisted strongly typed....well everything, when it's the best way to prevent all sorts of unintended behavior.  I get why, especially as memory overhead was a big deal (and fuck may be again), but dear god the amount of pain we've put ourselves through passing around nulls and strings is absurd.</p>",
+                                      "translationStatus": "translated",
+                                      "contentHash": "45a450fdfc18b5dd842cfbde507b964aac922e07942a2aa47337878ec453fce9",
+                                      "children": [
+                                        {
+                                          "id": 51122677,
+                                          "commentKey": "hackernews-51122677",
+                                          "parentId": 51115318,
+                                          "author": "ethbr1",
+                                          "publishedAt": "2026-12-30T19:03:27.000Z",
+                                          "level": 10,
+                                          "hnUrl": "https://news.ycombinator.com/item?id=51122677",
+                                          "sourceUrl": "https://news.ycombinator.com/item?id=51122677",
+                                          "textRawHtml": "&gt; <i>resisted strongly typed....well everything, when it's the best way to prevent all sorts of unintended behavior. I get why</i><p>Honestly, it feels like the real-world reason (and you see this in early PowerShell) to avoid strong typing is avoiding having your user/developer base having to keep the type ontology in their head.</p><p>Aka the Java problem. Versus even COBOL / Lisp prior art alternatives. Shell typing and programming language typing have fascinating parallel evolution paths.</p><p>In the years since, the move from nominal to structural or behavioral/duck and non-inheritance relationships in both eased developer overhead substantially.</p><p>And AI coding renders it largely moot...</p><p>But historically it was a heck of a lot easier/faster to string-munge than look up and convert a StronglyTypedObject into a StronglyDifferentlyTypedChildObject.</p><p>At the end of the day, there's a strong case to be made that shell UX / language DX is a type problem first, with everything else cascading from tradeoffs made there.</p>",
+                                          "textZhHtml": "&gt; <i>resisted strongly typed....well everything, when it's the best way to prevent all sorts of unintended behavior. I get why</i><p>Honestly, it feels like the real-world reason (and you see this in early PowerShell) to avoid strong typing is avoiding having your user/developer base having to keep the type ontology in their head.</p><p>Aka the Java problem. Versus even COBOL / Lisp prior art alternatives. Shell typing and programming language typing have fascinating parallel evolution paths.</p><p>In the years since, the move from nominal to structural or behavioral/duck and non-inheritance relationships in both eased developer overhead substantially.</p><p>And AI coding renders it largely moot...</p><p>But historically it was a heck of a lot easier/faster to string-munge than look up and convert a StronglyTypedObject into a StronglyDifferentlyTypedChildObject.</p><p>At the end of the day, there's a strong case to be made that shell UX / language DX is a type problem first, with everything else cascading from tradeoffs made there.</p>",
+                                          "translationStatus": "translated",
+                                          "contentHash": "ce98143feb5a14168a00ecdbad16f026a7788233eb05b5e22edf44df9fbdfb76",
+                                          "children": [],
+                                          "isDeleted": false
+                                        }
+                                      ],
+                                      "isDeleted": false
+                                    },
+                                    {
+                                      "id": 51116017,
+                                      "commentKey": "hackernews-51116017",
+                                      "parentId": 51113501,
+                                      "author": "thayne",
+                                      "publishedAt": "2026-12-30T08:16:47.000Z",
+                                      "level": 9,
+                                      "hnUrl": "https://news.ycombinator.com/item?id=51116017",
+                                      "sourceUrl": "https://news.ycombinator.com/item?id=51116017",
+                                      "textRawHtml": "The problem with nushell and similar is that the types only work as long as you stay inside nushell. What we really need is an interoperable format that works across multiple shells or even without a shell.<p>An increasing number of cli programs support json output, and sometimes input, which is something, but Json has it's own limitations.</p>",
+                                      "textZhHtml": "The problem with nushell and similar is that the types only work as long as you stay inside nushell. What we really need is an interoperable format that works across multiple shells or even without a shell.<p>An increasing number of cli programs support json output, and sometimes input, which is something, but Json has it's own limitations.</p>",
+                                      "translationStatus": "translated",
+                                      "contentHash": "5eeab325c1893884975b8238e2b3a72291652b211891f2efcb679ef8d4401f5e",
+                                      "children": [
+                                        {
+                                          "id": 51119224,
+                                          "commentKey": "hackernews-51119224",
+                                          "parentId": 51116017,
+                                          "author": "imtringued",
+                                          "publishedAt": "2026-12-30T14:23:56.000Z",
+                                          "level": 10,
+                                          "hnUrl": "https://news.ycombinator.com/item?id=51119224",
+                                          "sourceUrl": "https://news.ycombinator.com/item?id=51119224",
+                                          "textRawHtml": "Having an OS sanctioned way to negotiate the content type on files and IP streams would go a long way instead of pretending everything is just untyped bytes.",
+                                          "textZhHtml": "Having an OS sanctioned way to negotiate the content type on files and IP streams would go a long way instead of pretending everything is just untyped bytes.",
+                                          "translationStatus": "translated",
+                                          "contentHash": "24e4af206d45048d7b913c155951a5b0ec2ff8f5b5cecf9099e8e66dec0f2862",
+                                          "children": [
+                                            {
+                                              "id": 51119651,
+                                              "commentKey": "hackernews-51119651",
+                                              "parentId": 51119224,
+                                              "author": "ahartmetz",
+                                              "publishedAt": "2026-12-30T15:03:09.000Z",
+                                              "level": 11,
+                                              "hnUrl": "https://news.ycombinator.com/item?id=51119651",
+                                              "sourceUrl": "https://news.ycombinator.com/item?id=51119651",
+                                              "textRawHtml": "I think Dave Cutler of VMS and Windows NT fame has been saying something like that for decades ;) - but I'm unaware of VMS or NT actually offering something useful instead of dumb stuff like reading a file by \"records\", which are just blocks of bytes.",
+                                              "textZhHtml": "I think Dave Cutler of VMS and Windows NT fame has been saying something like that for decades ;) - but I'm unaware of VMS or NT actually offering something useful instead of dumb stuff like reading a file by \"records\", which are just blocks of bytes.",
+                                              "translationStatus": "translated",
+                                              "contentHash": "a85e8a66cf6674723ce24e844d5c60419ec542464a99b504c2e467cece0dfabd",
+                                              "children": [],
+                                              "isDeleted": false
+                                            }
+                                          ],
+                                          "isDeleted": false
+                                        }
+                                      ],
+                                      "isDeleted": false
+                                    }
+                                  ],
+                                  "isDeleted": false
+                                }
+                              ],
+                              "isDeleted": false
+                            },
+                            {
+                              "id": 51116001,
+                              "commentKey": "hackernews-51116001",
+                              "parentId": 51112750,
+                              "author": "cyanite",
+                              "publishedAt": "2026-12-30T08:15:22.000Z",
+                              "level": 7,
+                              "hnUrl": "https://news.ycombinator.com/item?id=51116001",
+                              "sourceUrl": "https://news.ycombinator.com/item?id=51116001",
+                              "textRawHtml": "Yeah, but the model also has drawbacks, and powershell has many quirks, especially around error and argument handling.",
+                              "textZhHtml": "Yeah, but the model also has drawbacks, and powershell has many quirks, especially around error and argument handling.",
+                              "translationStatus": "translated",
+                              "contentHash": "1fc1af6482fd2eb04fd9b75ca6ccfabebe45e2c7c918386bafbc233a0e677e49",
+                              "children": [],
+                              "isDeleted": false
+                            },
+                            {
+                              "id": 51122046,
+                              "commentKey": "hackernews-51122046",
+                              "parentId": 51112750,
+                              "author": "pjmlp",
+                              "publishedAt": "2026-12-30T18:17:20.000Z",
+                              "level": 7,
+                              "hnUrl": "https://news.ycombinator.com/item?id=51122046",
+                              "sourceUrl": "https://news.ycombinator.com/item?id=51122046",
+                              "textRawHtml": "Not only Powershell, all the REPL like environments for the Xerox PARC workstation OSes (Smalltalk, Interlisp-D, Mesa/XDE, Cedar), Lisp Machines, Oberon (plus mouse operations, which inspired Plan 9/Inferno ACME).<p>This is what I expect from a modern CLI, which are actually quite old concept as per list above, not emulating ttys, or as I was using UNIX/MS-DOS in the 1990s.</p>",
+                              "textZhHtml": "Not only Powershell, all the REPL like environments for the Xerox PARC workstation OSes (Smalltalk, Interlisp-D, Mesa/XDE, Cedar), Lisp Machines, Oberon (plus mouse operations, which inspired Plan 9/Inferno ACME).<p>This is what I expect from a modern CLI, which are actually quite old concept as per list above, not emulating ttys, or as I was using UNIX/MS-DOS in the 1990s.</p>",
+                              "translationStatus": "translated",
+                              "contentHash": "3fc03a762e48cb77632dec405e3a9d2384a2a0a86b6f642c6beb1fafa4c4b466",
+                              "children": [],
+                              "isDeleted": false
+                            },
+                            {
+                              "id": 51120892,
+                              "commentKey": "hackernews-51120892",
+                              "parentId": 51112750,
+                              "author": "paulddraper",
+                              "publishedAt": "2026-12-30T16:38:51.000Z",
+                              "level": 7,
+                              "hnUrl": "https://news.ycombinator.com/item?id=51120892",
+                              "sourceUrl": "https://news.ycombinator.com/item?id=51120892",
+                              "textRawHtml": "Yes, Powershell loses because \"worse is better,\" [1] but it really is a beautiful thing.<p>[1] <a href=\"https://en.wikipedia.org/wiki/Worse_is_better\" rel=\"nofollow\">https://en.wikipedia.org/wiki/Worse_is_better</a></p>",
+                              "textZhHtml": "Yes, Powershell loses because \"worse is better,\" [1] but it really is a beautiful thing.<p>[1] <a href=\"https://en.wikipedia.org/wiki/Worse_is_better\" rel=\"nofollow\">https://en.wikipedia.org/wiki/Worse_is_better</a></p>",
+                              "translationStatus": "translated",
+                              "contentHash": "8217997242efbaa8f6e88ba8b20b216ae6738273ce85bdf5db0bc05dc2bf4a67",
+                              "children": [
+                                {
+                                  "id": 51123886,
+                                  "commentKey": "hackernews-51123886",
+                                  "parentId": 51120892,
+                                  "author": "NetMageSCW",
+                                  "publishedAt": "2026-12-30T20:25:24.000Z",
+                                  "level": 8,
+                                  "hnUrl": "https://news.ycombinator.com/item?id=51123886",
+                                  "sourceUrl": "https://news.ycombinator.com/item?id=51123886",
+                                  "textRawHtml": "I would argue that Powershell is actually worse in most other areas, so fixing data passing is not enough to overcome everything else wrong with it.",
+                                  "textZhHtml": "I would argue that Powershell is actually worse in most other areas, so fixing data passing is not enough to overcome everything else wrong with it.",
+                                  "translationStatus": "translated",
+                                  "contentHash": "231e64ff7f8ac052e08fe8772fd2da651efd307fa8bd00b58f8e05d0b4bf3ba6",
+                                  "children": [
+                                    {
+                                      "id": 51124397,
+                                      "commentKey": "hackernews-51124397",
+                                      "parentId": 51123886,
+                                      "author": "sedatk",
+                                      "publishedAt": "2026-12-30T21:07:56.000Z",
+                                      "level": 9,
+                                      "hnUrl": "https://news.ycombinator.com/item?id=51124397",
+                                      "sourceUrl": "https://news.ycombinator.com/item?id=51124397",
+                                      "textRawHtml": "What else is wrong with it?",
+                                      "textZhHtml": "What else is wrong with it?",
+                                      "translationStatus": "translated",
+                                      "contentHash": "1aeb4d785554b2903f1152ef4f2227cf856df862a52c5aee6d66d66e66a2947a",
+                                      "children": [
+                                        {
+                                          "id": 51125084,
+                                          "commentKey": "hackernews-51125084",
+                                          "parentId": 51124397,
+                                          "author": "paulddraper",
+                                          "publishedAt": "2026-12-30T22:01:30.000Z",
+                                          "level": 10,
+                                          "hnUrl": "https://news.ycombinator.com/item?id=51125084",
+                                          "sourceUrl": "https://news.ycombinator.com/item?id=51125084",
+                                          "textRawHtml": "Not the poster, but the usual complaints are that it is verbose/uses mixed case, and is more complex, e.g. permissions.",
+                                          "textZhHtml": "Not the poster, but the usual complaints are that it is verbose/uses mixed case, and is more complex, e.g. permissions.",
+                                          "translationStatus": "translated",
+                                          "contentHash": "18d52e548f0621b32ebf1a0ad224761096279865fd4454d7a245c0be3d610b57",
+                                          "children": [],
+                                          "isDeleted": false
+                                        }
+                                      ],
+                                      "isDeleted": false
+                                    }
+                                  ],
+                                  "isDeleted": false
+                                }
+                              ],
+                              "isDeleted": false
+                            }
+                          ],
+                          "isDeleted": false
+                        }
+                      ],
+                      "isDeleted": false
+                    }
+                  ],
+                  "isDeleted": false
+                }
+              ],
+              "isDeleted": false
+            }
+          ],
+          "isDeleted": false
+        }
+      ],
+      "isDeleted": false
+    }
+  ]
+}
