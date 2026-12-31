@@ -1,0 +1,73 @@
+{
+  "id": 1269171,
+  "storyKey": "v2ex-1269171",
+  "source": "v2ex",
+  "sourceLabel": "V2EX",
+  "rank": 11,
+  "sourceRank": 1,
+  "type": "story",
+  "title": "长程 Agent 的性能设计：我们在 Agent Foundation (a13n) 上排查的 6 个运行时瓶颈",
+  "titleZh": "长程 Agent 的性能设计：我们在 Agent Foundation (a13n) 上排查的 6 个运行时瓶颈",
+  "url": "https://www.v2ex.com/t/1269171",
+  "domain": "v2ex.com",
+  "hnUrl": "https://www.v2ex.com/t/1269171",
+  "discussionUrl": "https://www.v2ex.com/t/1269171",
+  "author": "wh1isper",
+  "score": 2,
+  "publishedAt": "2026-12-31T14:56:06.000Z",
+  "commentsCount": 2,
+  "category": "开发工具",
+  "relevanceScore": 90,
+  "relevanceReason": "命中 5 个 AI/科技关键词。",
+  "hotScore": 3.8,
+  "textRawHtml": "<p>我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：</p>\n<ol>\n<li>\n<p><strong>长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒</strong><br />\n同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。</p>\n</li>\n<li>\n<p><strong>内容寻址页面复用与 GC 的 ABA 竞态</strong><br />\n检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 &gt;= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。</p>\n</li>\n<li>\n<p><strong>SQLite 写入合批（Savepoint 隔离）的读写权衡</strong><br />\n单写线程把排队短写入按最多 32 条合批提交，并用 Savepoint 隔离单条约束失败。32 协程并发写入下，吞吐从 1,498 升到 2,848 updates/s，写确认 P95 从 29.47 ms 降到 18.19 ms；但同期读 P95 从 3.365 ms 升到 7.443 ms。交互式应用选批次大小不能只看写吞吐。</p>\n</li>\n<li>\n<p><strong>PostgreSQL 托管续租必须和主连接池隔离</strong><br />\n多 Worker 用 <code>FOR UPDATE SKIP LOCKED</code> 认领任务、定期心跳续租（1/64/128 个活跃任务每批固定 6 条 SQL）。但主池 32 条连接被检查点写入占满时，共用池 5 次续租在 500 ms 期限内全部超时；给每个 Worker 另留 2 条独立监督连接后，10/10 全部完成。</p>\n</li>\n<li>\n<p><strong>利用工具等待时间后台压缩上下文</strong><br />\n90% 占用起后台摘要、95% 才阻塞等待，通过前缀边界 + 内容指纹（排除 system prompt）校验避免覆盖前台新消息。固定 1 秒摘要耗时下，配合 0.5s / 1.0s / 1.5s 前台工作，压缩额外等待降到 492 / 28 / 18 ms。</p>\n</li>\n<li>\n<p><strong>反向 WebSocket 大文件传输期间的控制消息插队</strong><br />\n4 条文件流和就绪/停止控制回复共用一条连接。逐批 64 KiB 等 Pong 在 50 ms RTT 下吞吐掉到 0.86 MiB/s；改为基于排队延迟估算（&lt;= 20 ms 扩窗、&gt; 35 ms 缩窗）的 1–16 批流水线后，50 ms RTT 下 4 流吞吐升到 2.30 MiB/s，就绪查询中位数保持在 77.17 ms。</p>\n</li>\n</ol>\n<p>完整图文版（含 7 张结构/时序图与测试方法）：<a href=\"https://a13n.dev/blog/zh-CN/agent-runtime-performance/\" target=\"_blank\" rel=\"noopener noreferrer\">https://a13n.dev/blog/zh-CN/agent-runtime-performance/</a><br />\n开源仓库：<a href=\"https://github.com/converge-ai-labs/agent-foundation\" target=\"_blank\" rel=\"noopener noreferrer\">https://github.com/converge-ai-labs/agent-foundation</a></p>\n<p>欢迎交流大家在做长任务 Agent 状态存储、数据库池隔离和上下文压缩时的做法。</p>\n",
+  "textZhHtml": "<p>我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：</p>\n<ol>\n<li>\n<p><strong>长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒</strong><br>\n同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。</p>\n</li>\n<li>\n<p><strong>内容寻址页面复用与 GC 的 ABA 竞态</strong><br>\n检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 &gt;= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。</p>\n</li>\n<li>\n<p><strong>SQLite 写入合批（Savepoint 隔离）的读写权衡</strong><br>\n单写线程把排队短写入按最多 32 条合批提交，并用 Savepoint 隔离单条约束失败。32 协程并发写入下，吞吐从 1,498 升到 2,848 updates/s，写确认 P95 从 29.47 ms 降到 18.19 ms；但同期读 P95 从 3.365 ms 升到 7.443 ms。交互式应用选批次大小不能只看写吞吐。</p>\n</li>\n<li>\n<p><strong>PostgreSQL 托管续租必须和主连接池隔离</strong><br>\n多 Worker 用 <code>FOR UPDATE SKIP LOCKED</code> 认领任务、定期心跳续租（1/64/128 个活跃任务每批固定 6 条 SQL）。但主池 32 条连接被检查点写入占满时，共用池 5 次续租在 500 ms 期限内全部超时；给每个 Worker 另留 2 条独立监督连接后，10/10 全部完成。</p>\n</li>\n<li>\n<p><strong>利用工具等待时间后台压缩上下文</strong><br>\n90% 占用起后台摘要、95% 才阻塞等待，通过前缀边界 + 内容指纹（排除 system prompt）校验避免覆盖前台新消息。固定 1 秒摘要耗时下，配合 0.5s / 1.0s / 1.5s 前台工作，压缩额外等待降到 492 / 28 / 18 ms。</p>\n</li>\n<li>\n<p><strong>反向 WebSocket 大文件传输期间的控制消息插队</strong><br>\n4 条文件流和就绪/停止控制回复共用一条连接。逐批 64 KiB 等 Pong 在 50 ms RTT 下吞吐掉到 0.86 MiB/s；改为基于排队延迟估算（&lt;= 20 ms 扩窗、&gt; 35 ms 缩窗）的 1–16 批流水线后，50 ms RTT 下 4 流吞吐升到 2.30 MiB/s，就绪查询中位数保持在 77.17 ms。</p>\n</li>\n</ol>\n<p>完整图文版（含 7 张结构/时序图与测试方法）：<a href=\"https://a13n.dev/blog/zh-CN/agent-runtime-performance/\" target=\"_blank\" rel=\"noopener noreferrer\">https://a13n.dev/blog/zh-CN/agent-runtime-performance/</a><br>\n开源仓库：<a href=\"https://github.com/converge-ai-labs/agent-foundation\" target=\"_blank\" rel=\"noopener noreferrer\">https://github.com/converge-ai-labs/agent-foundation</a></p>\n<p>欢迎交流大家在做长任务 Agent 状态存储、数据库池隔离和上下文压缩时的做法。</p>\n",
+  "summaryRaw": [
+    "我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：",
+    "长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒 同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。",
+    "长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒 同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。",
+    "内容寻址页面复用与 GC 的 ABA 竞态 检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 >= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。",
+    "内容寻址页面复用与 GC 的 ABA 竞态 检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 >= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。"
+  ],
+  "summaryZh": [
+    "我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：",
+    "长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒 同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。"
+  ],
+  "highlightsZh": [],
+  "translationStatus": "translated",
+  "contentHash": "5bb458138c34c2f802d242abbc905b37007653b5f701ad4d487247bdaece6f0b",
+  "comments": [
+    {
+      "id": 18445452,
+      "commentKey": "v2ex-18445452",
+      "parentId": 1269171,
+      "author": "vexify",
+      "publishedAt": "2026-12-31T15:27:53.000Z",
+      "level": 1,
+      "hnUrl": "https://www.v2ex.com/t/1269171#reply18445452",
+      "sourceUrl": "https://www.v2ex.com/t/1269171#reply18445452",
+      "floor": 1,
+      "textRawHtml": "<p>这个项目是 agent 底座吗</p>\n",
+      "textZhHtml": "<p>这个项目是 agent 底座吗</p>",
+      "translationStatus": "translated",
+      "contentHash": "26f4eb6aeaa842142b81bbfcfa7ffc6d076098073a509f1f643e00d9e549382e",
+      "children": []
+    },
+    {
+      "id": 18445492,
+      "commentKey": "v2ex-18445492",
+      "parentId": 1269171,
+      "author": "wh1isper",
+      "publishedAt": "2026-12-31T15:53:20.000Z",
+      "level": 1,
+      "hnUrl": "https://www.v2ex.com/t/1269171#reply18445492",
+      "sourceUrl": "https://www.v2ex.com/t/1269171#reply18445492",
+      "floor": 2,
+      "textRawHtml": "<p>@<a href=\"/member/vexify\" target=\"_blank\" rel=\"noopener noreferrer\">vexify</a> 是的，准确说是偏执行与运行时层的 Agent 底座，不是拖拉拽的工作流编排。</p>\n<p>仓库里分三块：最底层是可嵌入的 Harness（基于 Pydantic AI，管工具循环、沙箱执行环境、检查点恢复和上下文压缩）；往上是两个直接能跑的产品形态——本地单机用的 Harness UI（SQLite），以及多租户自托管的 a13n Service（PostgreSQL + 多 Worker + 远程执行环境，带 Python/TS/Go/Rust SDK）。</p>\n",
+      "textZhHtml": "<p>@<a href=\"/member/vexify\" target=\"_blank\" rel=\"noopener noreferrer\">vexify</a> 是的，准确说是偏执行与运行时层的 Agent 底座，不是拖拉拽的工作流编排。</p>\n<p>仓库里分三块：最底层是可嵌入的 Harness（基于 Pydantic AI，管工具循环、沙箱执行环境、检查点恢复和上下文压缩）；往上是两个直接能跑的产品形态——本地单机用的 Harness UI（SQLite），以及多租户自托管的 a13n Service（PostgreSQL + 多 Worker + 远程执行环境，带 Python/TS/Go/Rust SDK）。</p>",
+      "translationStatus": "translated",
+      "contentHash": "d71e548eeab992878cb2e7e63f57f7ff21e1356b05d2785f9efb914d35e0504b",
+      "children": []
+    }
+  ]
+}

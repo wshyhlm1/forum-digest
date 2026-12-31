@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>长程 Agent 的性能设计：我们在 Agent Foundation (a13n) 上排查的 6 个运行时瓶颈 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2026-12-31/">返回日报</a>
+      <div class="source-chip">V2EX #1</div>
+      <h1>长程 Agent 的性能设计：我们在 Agent Foundation (a13n) 上排查的 6 个运行时瓶颈</h1>
+      <p class="original-title">长程 Agent 的性能设计：我们在 Agent Foundation (a13n) 上排查的 6 个运行时瓶颈</p>
+      <div class="meta-line">
+        <span>开发工具</span>
+        <span>作者 wh1isper</span>
+        <span>热度 2</span>
+        <span>回复 2</span>
+        <span>2026/12/31 22:56</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://www.v2ex.com/t/1269171" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/v2ex-1269171.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：</li><li>长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒 同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。</li></ul>
+      
+      <p class="reason">命中 5 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：</p>
+<ol>
+<li>
+<p><strong>长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒</strong><br />
+同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。</p>
+</li>
+<li>
+<p><strong>内容寻址页面复用与 GC 的 ABA 竞态</strong><br />
+检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 &gt;= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。</p>
+</li>
+<li>
+<p><strong>SQLite 写入合批（Savepoint 隔离）的读写权衡</strong><br />
+单写线程把排队短写入按最多 32 条合批提交，并用 Savepoint 隔离单条约束失败。32 协程并发写入下，吞吐从 1,498 升到 2,848 updates/s，写确认 P95 从 29.47 ms 降到 18.19 ms；但同期读 P95 从 3.365 ms 升到 7.443 ms。交互式应用选批次大小不能只看写吞吐。</p>
+</li>
+<li>
+<p><strong>PostgreSQL 托管续租必须和主连接池隔离</strong><br />
+多 Worker 用 <code>FOR UPDATE SKIP LOCKED</code> 认领任务、定期心跳续租（1/64/128 个活跃任务每批固定 6 条 SQL）。但主池 32 条连接被检查点写入占满时，共用池 5 次续租在 500 ms 期限内全部超时；给每个 Worker 另留 2 条独立监督连接后，10/10 全部完成。</p>
+</li>
+<li>
+<p><strong>利用工具等待时间后台压缩上下文</strong><br />
+90% 占用起后台摘要、95% 才阻塞等待，通过前缀边界 + 内容指纹（排除 system prompt）校验避免覆盖前台新消息。固定 1 秒摘要耗时下，配合 0.5s / 1.0s / 1.5s 前台工作，压缩额外等待降到 492 / 28 / 18 ms。</p>
+</li>
+<li>
+<p><strong>反向 WebSocket 大文件传输期间的控制消息插队</strong><br />
+4 条文件流和就绪/停止控制回复共用一条连接。逐批 64 KiB 等 Pong 在 50 ms RTT 下吞吐掉到 0.86 MiB/s；改为基于排队延迟估算（&lt;= 20 ms 扩窗、&gt; 35 ms 缩窗）的 1–16 批流水线后，50 ms RTT 下 4 流吞吐升到 2.30 MiB/s，就绪查询中位数保持在 77.17 ms。</p>
+</li>
+</ol>
+<p>完整图文版（含 7 张结构/时序图与测试方法）：<a href="https://a13n.dev/blog/zh-CN/agent-runtime-performance/" target="_blank" rel="noopener noreferrer">https://a13n.dev/blog/zh-CN/agent-runtime-performance/</a><br />
+开源仓库：<a href="https://github.com/converge-ai-labs/agent-foundation" target="_blank" rel="noopener noreferrer">https://github.com/converge-ai-labs/agent-foundation</a></p>
+<p>欢迎交流大家在做长任务 Agent 状态存储、数据库池隔离和上下文压缩时的做法。</p>
+</div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>我是开源项目 Agent Foundation (a13n) 的主维护者。最近把我们在长程 Agent 运行时（本地 Harness UI + 托管 a13n Service）上做的几轮性能改造和实测数据整理成了一篇长文，分享几个踩坑后觉得最有意思的工程结论：</p>
+<ol>
+<li>
+<p><strong>长对话做了正文分页，依然在 2.5 万轮时把读取拖到 3.8 秒</strong><br />
+同样是 50,000 条消息、读取最近 64 项都只读 2 页正文（约 64 KB），但 250 轮只需 17 ms，25,000 轮要 3.81 s。根因是单对象目录解压后膨胀到 22.4 MB，每次读写都要重新规范化编码与算哈希。把目录本身也做二级分页（每页最多 128 轮 / 256 KiB）后，解压量降到 0.27 MB，读取中位数降到 11.06 ms，保存从 2,951 ms 降到 21.11 ms。</p>
+</li>
+<li>
+<p><strong>内容寻址页面复用与 GC 的 ABA 竞态</strong><br />
+检查点按内容哈希复用页文件，先写文件再提交短 SQLite 事务。为了不让全量扫描阻塞保存，我们把扫描移到锁外（24 小时宽限 + 间隔 &gt;= 1 小时两次扫描确认），仅把锁缩小到「复用时刷新 mtime」和「删除前核对 mtime 并 unlink」。实测 4,096 个待删文件与 320 次并发保存（含 80 次复用），复用页 100% 保留，保存 P99 仅从 10.21 ms 升到 14.11 ms。</p>
+</li>
+<li>
+<p><strong>SQLite 写入合批（Savepoint 隔离）的读写权衡</strong><br />
+单写线程把排队短写入按最多 32 条合批提交，并用 Savepoint 隔离单条约束失败。32 协程并发写入下，吞吐从 1,498 升到 2,848 updates/s，写确认 P95 从 29.47 ms 降到 18.19 ms；但同期读 P95 从 3.365 ms 升到 7.443 ms。交互式应用选批次大小不能只看写吞吐。</p>
+</li>
+<li>
+<p><strong>PostgreSQL 托管续租必须和主连接池隔离</strong><br />
+多 Worker 用 <code>FOR UPDATE SKIP LOCKED</code> 认领任务、定期心跳续租（1/64/128 个活跃任务每批固定 6 条 SQL）。但主池 32 条连接被检查点写入占满时，共用池 5 次续租在 500 ms 期限内全部超时；给每个 Worker 另留 2 条独立监督连接后，10/10 全部完成。</p>
+</li>
+<li>
+<p><strong>利用工具等待时间后台压缩上下文</strong><br />
+90% 占用起后台摘要、95% 才阻塞等待，通过前缀边界 + 内容指纹（排除 system prompt）校验避免覆盖前台新消息。固定 1 秒摘要耗时下，配合 0.5s / 1.0s / 1.5s 前台工作，压缩额外等待降到 492 / 28 / 18 ms。</p>
+</li>
+<li>
+<p><strong>反向 WebSocket 大文件传输期间的控制消息插队</strong><br />
+4 条文件流和就绪/停止控制回复共用一条连接。逐批 64 KiB 等 Pong 在 50 ms RTT 下吞吐掉到 0.86 MiB/s；改为基于排队延迟估算（&lt;= 20 ms 扩窗、&gt; 35 ms 缩窗）的 1–16 批流水线后，50 ms RTT 下 4 流吞吐升到 2.30 MiB/s，就绪查询中位数保持在 77.17 ms。</p>
+</li>
+</ol>
+<p>完整图文版（含 7 张结构/时序图与测试方法）：<a href="https://a13n.dev/blog/zh-CN/agent-runtime-performance/" target="_blank" rel="noopener noreferrer">https://a13n.dev/blog/zh-CN/agent-runtime-performance/</a><br />
+开源仓库：<a href="https://github.com/converge-ai-labs/agent-foundation" target="_blank" rel="noopener noreferrer">https://github.com/converge-ai-labs/agent-foundation</a></p>
+<p>欢迎交流大家在做长任务 Agent 状态存储、数据库池隔离和上下文压缩时的做法。</p>
+</div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">2</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">vexify</span>
+        <span>#1</span>
+        <span>2026/12/31 23:27</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>这个项目是 agent 底座吗</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18445452"><p>这个项目是 agent 底座吗</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18445452">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1269171#reply18445452" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">wh1isper</span>
+        <span>#2</span>
+        <span>2026/12/31 23:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>@<a href="/member/vexify" target="_blank" rel="noopener noreferrer">vexify</a> 是的，准确说是偏执行与运行时层的 Agent 底座，不是拖拉拽的工作流编排。</p>
+<p>仓库里分三块：最底层是可嵌入的 Harness（基于 Pydantic AI，管工具循环、沙箱执行环境、检查点恢复和上下文压缩）；往上是两个直接能跑的产品形态——本地单机用的 Harness UI（SQLite），以及多租户自托管的 a13n Service（PostgreSQL + 多 Worker + 远程执行环境，带 Python/TS/Go/Rust SDK）。</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="v2ex-18445492"><p>@<a href="/member/vexify" target="_blank" rel="noopener noreferrer">vexify</a> 是的，准确说是偏执行与运行时层的 Agent 底座，不是拖拉拽的工作流编排。</p>
+<p>仓库里分三块：最底层是可嵌入的 Harness（基于 Pydantic AI，管工具循环、沙箱执行环境、检查点恢复和上下文压缩）；往上是两个直接能跑的产品形态——本地单机用的 Harness UI（SQLite），以及多租户自托管的 a13n Service（PostgreSQL + 多 Worker + 远程执行环境，带 Python/TS/Go/Rust SDK）。</p>
+</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="v2ex-18445492">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://www.v2ex.com/t/1269171#reply18445492" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
