@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Sift Beacon Evidence | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2027-01-01/">返回日报</a>
+      <div class="source-chip">Hacker News #9</div>
+      <h1>Claude Sift Beacon Evidence</h1>
+      <p class="original-title">Claude Sift Beacon Evidence</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 saaaaaam</span>
+        <span>热度 884</span>
+        <span>回复 608</span>
+        <span>2027/01/01 00:22</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=51134890" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://github.com/DavidBellamy/claude-sift-beacon-evidence" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-51134890.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>Raw Claude Desktop Cache Evidence: Sift Science (s-cdn.anthropic.com) Unedited Chromium Simple Cache (*_0) files extracted from macOS Claude Desktop (~/Library/Application Support/Claude/Cache/Cache_Data) showing third-party fraud tracker Sift Science loaded via CNAME cloaking (s-cdn.anthropic.com → b-0.hexagon-cdn.com) and receiving plaintext private chat titles alongside account UUIDs and device fingerprints.</li><li>Context: Anthropic lists Sift on its public Subprocessor List for &quot;Fraud and abuse detection.&quot; What these raw files demonstrate is (1) first-party CNAME cloaking behind s-cdn.anthropic.com, and (2) that Sift’s default page-view beacon received plaintext private conversation titles (including a personal health query) tied directly to a Claude account UUID, chat URL, and ~75 hardware/browser fingerprint parameters. Message body text was not in this beacon.</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><a href="https://x.com/DavidRBellamy/status/2138458339247833340" target="_blank" rel="noopener noreferrer">https://x.com/DavidRBellamy/status/2138458339247833340</a><p><i>Claude Desktop sent plaintext chat titles to third-party tracker Sift through a cloaked subdomain</i>:</p><p><a href="https://www.tomshardware.com/tech-industry/cyber-security/claude-desktop-sent-plaintext-chat-titles-to-third-party-tracker-sift-through-a-cloaked-subdomain-telemetry-included-hardware-details-timestamps-and-chat-urls-with-zero-exemptions-for-enterprise-customers" target="_blank" rel="noopener noreferrer">https://www.tomshardware.com/tech-industry/cyber-security/cl...</a></p><p><i>Chat titles and location data erroneously shared with fraud prevention provider</i>:</p><p><a href="https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider" target="_blank" rel="noopener noreferrer">https://support.claude.com/en/articles/19350237-chat-titles-...</a></p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><a href="https://x.com/DavidRBellamy/status/2138458339247833340" target="_blank" rel="noopener noreferrer">https://x.com/DavidRBellamy/status/2138458339247833340</a><p><i>Claude Desktop sent plaintext chat titles to third-party tracker Sift through a cloaked subdomain</i>:</p><p><a href="https://www.tomshardware.com/tech-industry/cyber-security/claude-desktop-sent-plaintext-chat-titles-to-third-party-tracker-sift-through-a-cloaked-subdomain-telemetry-included-hardware-details-timestamps-and-chat-urls-with-zero-exemptions-for-enterprise-customers" target="_blank" rel="noopener noreferrer">https://www.tomshardware.com/tech-industry/cyber-security/cl...</a></p><p><i>Chat titles and location data erroneously shared with fraud prevention provider</i>:</p><p><a href="https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-our-fraud-prevention-provider" target="_blank" rel="noopener noreferrer">https://support.claude.com/en/articles/19350237-chat-titles-...</a></p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">r_lee</span>
+        
+        <span>2026/12/31 17:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; view beacon received plaintext private conversation titles (including a personal health query)<p>I just don't see how on earth anyone could defend this?</p><p>this isn't because Anthropic is under some smear campaign, only now are people looking into the shit they're doing.</p><p>I really wonder what the Claude Code binary has in it, as that has to run even if you use pi via it etc.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51130552">&gt; view beacon received plaintext private conversation titles (including a personal health query)<p>I just don't see how on earth anyone could defend this?</p><p>this isn't because Anthropic is under some smear campaign, only now are people looking into the shit they're doing.</p><p>I really wonder what the Claude Code binary has in it, as that has to run even if you use pi via it etc.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51130552">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51130552" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">cameldrv</span>
+        
+        <span>2026/12/31 19:02</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The amount of personal information that Claude has, based on its conversations, is almost hard to imagine.  People who seriously use it hook up their email, give it full access to their hard drive, attach it to other messaging, give it their medical records, etc.  Some people even use it as a robo-therapist and tell it all of their private inner thoughts.  Your screen resolution and git branch name are very small potatoes compared to the rest of that, and perhaps that's why Anthropic treats these other things, which are probably just anti-distilling measures, so cavalierly.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51131189">The amount of personal information that Claude has, based on its conversations, is almost hard to imagine.  People who seriously use it hook up their email, give it full access to their hard drive, attach it to other messaging, give it their medical records, etc.  Some people even use it as a robo-therapist and tell it all of their private inner thoughts.  Your screen resolution and git branch name are very small potatoes compared to the rest of that, and perhaps that's why Anthropic treats these other things, which are probably just anti-distilling measures, so cavalierly.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51131189">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51131189" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">timeandcat</span>
+        
+        <span>2026/12/31 21:51</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This is similar to the start of the Facebook era (2007s) privacy invasion. The value is so much for a typical user that they voluntarily share everything. Remember, before Facebook, using your real name on the public internet was a big no (other than for work, of course). In a few years, giving all your data to social platforms became normal. You stop checking after a point.<p>AI is way worse. The value they provide is enormous. You have over 100K unread emails now. AI casually asks for permission to read them. It's very tempting to say yes to everything. And once you open the gates, you can't stop it. I am not a security expert, and it's almost impossible to know what it's doing on my computer and with my data. Anti-virus-like security software must be mandatory for consumers.</p><p>A minor anecdote: I wanted Claude to render a scene in Blender. It said it will wait for Codex to finish rendering scene X. Scene X is in a different project, and Codex is a completely different harness. I asked how it knew about that. It turns out it was very easy for it. It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc. It casually did all of them in an instant and without me asking for it.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51132705">This is similar to the start of the Facebook era (2007s) privacy invasion. The value is so much for a typical user that they voluntarily share everything. Remember, before Facebook, using your real name on the public internet was a big no (other than for work, of course). In a few years, giving all your data to social platforms became normal. You stop checking after a point.<p>AI is way worse. The value they provide is enormous. You have over 100K unread emails now. AI casually asks for permission to read them. It's very tempting to say yes to everything. And once you open the gates, you can't stop it. I am not a security expert, and it's almost impossible to know what it's doing on my computer and with my data. Anti-virus-like security software must be mandatory for consumers.</p><p>A minor anecdote: I wanted Claude to render a scene in Blender. It said it will wait for Codex to finish rendering scene X. Scene X is in a different project, and Codex is a completely different harness. I asked how it knew about that. It turns out it was very easy for it. It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc. It casually did all of them in an instant and without me asking for it.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51132705">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51132705" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">zaptheimpaler</span>
+        
+        <span>2027/01/01 01:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Yes and there are so many barriers to ergonomic, easy to use, yet secure sandboxing and privacy, no doubt helped by strategic incompetence and prioritization on the companies (they are not labs) part. Right now the options are drown in permission fatigue, sandbox the hell out of it and feed it information and privileges and accounts and logins through a straw piece by piece, or just go YOLO allow all and that's where the fatigue will lead most people.  Even though I'm constantly trying to pay attention to what exactly my model has access to and what it looks at, I end up slipping here and there and give them access all at once to a shit ton of information I didn't really want exposed and then its on their server forever.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51136173">Yes and there are so many barriers to ergonomic, easy to use, yet secure sandboxing and privacy, no doubt helped by strategic incompetence and prioritization on the companies (they are not labs) part. Right now the options are drown in permission fatigue, sandbox the hell out of it and feed it information and privileges and accounts and logins through a straw piece by piece, or just go YOLO allow all and that's where the fatigue will lead most people.  Even though I'm constantly trying to pay attention to what exactly my model has access to and what it looks at, I end up slipping here and there and give them access all at once to a shit ton of information I didn't really want exposed and then its on their server forever.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51136173">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51136173" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nefarious_ends</span>
+        
+        <span>2027/01/01 04:16</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Strategic incompetence is a great term, thanks for that.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138254">Strategic incompetence is a great term, thanks for that.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138254">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138254" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">drnick1</span>
+        
+        <span>2027/01/01 06:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt;  It turns out it was very easy for it. It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc. It casually did all of them in an instant and without me asking for it.<p>To be fair, all of this is obvious to someone who knows about how an operating system works. At a minimum, you should run your harness as a dedicated, unprivileged user (on Linux), to prevent access to personal files. Make sure home directories and other mount points are not world readable. If you want to further protect things like processes and the local network you need a container or a VM.</p><p>&gt;  Remember, before Facebook, using your real name on the public internet was a big no (other than for work, of course). In a few years, giving all your data to social platforms became normal.</p><p>For me, it has remained a big no. I did use FB for a while under a fake name, found it to be pointless and moved on.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139583">&gt;  It turns out it was very easy for it. It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc. It casually did all of them in an instant and without me asking for it.<p>To be fair, all of this is obvious to someone who knows about how an operating system works. At a minimum, you should run your harness as a dedicated, unprivileged user (on Linux), to prevent access to personal files. Make sure home directories and other mount points are not world readable. If you want to further protect things like processes and the local network you need a container or a VM.</p><p>&gt;  Remember, before Facebook, using your real name on the public internet was a big no (other than for work, of course). In a few years, giving all your data to social platforms became normal.</p><p>For me, it has remained a big no. I did use FB for a while under a fake name, found it to be pointless and moved on.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139583">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139583" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">TedDoesntTalk</span>
+        
+        <span>2027/01/01 06:46</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I did similar on MacOS. Dedicated user called “codex” and the harness runs inside of a nono.sh sandbox with specific directories defined.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139783">I did similar on MacOS. Dedicated user called “codex” and the harness runs inside of a nono.sh sandbox with specific directories defined.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139783">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139783" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">godelski</span>
+        
+        <span>2027/01/01 01:51</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p></p><pre><code>  &gt; It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc.
+</code></pre>
+This is why it is important to read traces and keep an eye on the Agents. There's this YOLO attitude (encouraged by the labs) that make all this stuff surprising. But the agents <i>usually</i> tell you what they're doing. Often they do pretty invasive stuff. Unfortunately you can only evaluate that if you can actually understand what they're doing, which has been the problem from the get go</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51136193"><p></p><pre><code>  &gt; It just checked the running processes, found the running scripts in Blender, read them, found the folders, found that it was used by Codex, etc.
+</code></pre>
+This is why it is important to read traces and keep an eye on the Agents. There's this YOLO attitude (encouraged by the labs) that make all this stuff surprising. But the agents <i>usually</i> tell you what they're doing. Often they do pretty invasive stuff. Unfortunately you can only evaluate that if you can actually understand what they're doing, which has been the problem from the get go</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51136193">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51136193" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">ray_v</span>
+        
+        <span>2026/12/31 22:14</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; Anti-virus-like security software must be mandatory for consumers.<p>I'm not a security expert either, but I'm not sure what antivirus-like software even does for you here or how it would possibly be applicable. It's my understanding that antivirus typically works off of hashes of known viruses and malware, but I don't know how you apply that when the call is coming from inside the house so to speak.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51133008">&gt; Anti-virus-like security software must be mandatory for consumers.<p>I'm not a security expert either, but I'm not sure what antivirus-like software even does for you here or how it would possibly be applicable. It's my understanding that antivirus typically works off of hashes of known viruses and malware, but I don't know how you apply that when the call is coming from inside the house so to speak.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51133008">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51133008" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">smileybarry</span>
+        
+        <span>2026/12/31 22:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Nowadays AVs do behavioral analysis (aka heuristics) and ML classification of binaries and code sections. Hashes are still used of course to thin out the known threats (and get checked outside the context of an AV too, e.g.: SmartScreen) but to me it seems like "Anti-virus-like security software" here means the behavioral aspect.<p>So the AV-like software would instead analyze the access patterns and tool calls of an LLM and look for overreaching, suspicious or malicious usage.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51133132">Nowadays AVs do behavioral analysis (aka heuristics) and ML classification of binaries and code sections. Hashes are still used of course to thin out the known threats (and get checked outside the context of an AV too, e.g.: SmartScreen) but to me it seems like "Anti-virus-like security software" here means the behavioral aspect.<p>So the AV-like software would instead analyze the access patterns and tool calls of an LLM and look for overreaching, suspicious or malicious usage.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51133132">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51133132" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">_trampeltier</span>
+        
+        <span>2026/12/31 22:26</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Virus scanner send files home.<p>I couldn't find the source in quick, but there was a case, a CIA/NSA/FBI guy took some files home, at home the virus scanner flaged the files, send them home and they found a new unknown state spyware.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51133187">Virus scanner send files home.<p>I couldn't find the source in quick, but there was a case, a CIA/NSA/FBI guy took some files home, at home the virus scanner flaged the files, send them home and they found a new unknown state spyware.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51133187">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51133187" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">idiotsecant</span>
+        
+        <span>2027/01/01 04:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">We need something more like an anti-malicious-agent software. Interface protection from harmful <i>intent</i>. It would of course need to be at least as intelligent as the attacker would be.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138147">We need something more like an anti-malicious-agent software. Interface protection from harmful <i>intent</i>. It would of course need to be at least as intelligent as the attacker would be.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138147">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138147" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">wombatpm</span>
+        
+        <span>2027/01/01 05:34</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Might as well ask all malware to set the evil bit on their IP traffic.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139090">Might as well ask all malware to set the evil bit on their IP traffic.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139090">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139090" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">timeandcat</span>
+        
+        <span>2026/12/31 22:56</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Maybe a mandatory open protocol between the harness and the OS. So every access, every command, every app use, every screen recording will be logged and sent to the open-source AV. A small JEV-like local security classifier can be part of the system. Or you can use 3rd party services for AI check. Currently CC/Codex use their own security classifiers to check permissions, which looks wrong. That part must be open source and 3rd party. 3rd party will have its own issues but at least the system will be less centralized.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51133598">Maybe a mandatory open protocol between the harness and the OS. So every access, every command, every app use, every screen recording will be logged and sent to the open-source AV. A small JEV-like local security classifier can be part of the system. Or you can use 3rd party services for AI check. Currently CC/Codex use their own security classifiers to check permissions, which looks wrong. That part must be open source and 3rd party. 3rd party will have its own issues but at least the system will be less centralized.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51133598">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51133598" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">andoando</span>
+        
+        <span>2027/01/01 03:43</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Its not just the amount of data but the capability of search over that data is immensely more powerful.<p>They could literally just query "Conversations where people are annoyed about x", "People who are depressed", etc etc.</p><p>I didn't care about Google having my data because I figured Im just one row in billions and someone would specifically have to go into my account on prod to see anything. But that's not true anymore.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137834">Its not just the amount of data but the capability of search over that data is immensely more powerful.<p>They could literally just query "Conversations where people are annoyed about x", "People who are depressed", etc etc.</p><p>I didn't care about Google having my data because I figured Im just one row in billions and someone would specifically have to go into my account on prod to see anything. But that's not true anymore.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137834">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137834" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">fcarraldo</span>
+        
+        <span>2027/01/01 04:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">This hasn’t been true for at least a decade. Google and Meta are synthesizing this information into ad profiles and models that identify you personally for microtargeting. AI makes it easier for the average person, and probably enables even more powerful data harvesting for tech firms, but this is not a new phenomenon and people need to realize that these companies are not benevolent.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138148">This hasn’t been true for at least a decade. Google and Meta are synthesizing this information into ad profiles and models that identify you personally for microtargeting. AI makes it easier for the average person, and probably enables even more powerful data harvesting for tech firms, but this is not a new phenomenon and people need to realize that these companies are not benevolent.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138148">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138148" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">motionlessveloc</span>
+        
+        <span>2027/01/01 04:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Google/Meta obviously know who you are, but they guard personal info zealously and do not share who you are with the advertiser. (Otherwise the advertiser could cut out the middleman and Google/Meta would lose its cut!)<p>But Anthropic doesn't seem to care, because it has no reason to care.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138227">Google/Meta obviously know who you are, but they guard personal info zealously and do not share who you are with the advertiser. (Otherwise the advertiser could cut out the middleman and Google/Meta would lose its cut!)<p>But Anthropic doesn't seem to care, because it has no reason to care.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138227">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138227" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">autoexec</span>
+        
+        <span>2027/01/01 06:34</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; Google/Meta obviously know who you are, but they guard personal info zealously and do not share who you are with the advertiser.<p>They're a lot more free with selling and handing over people's data than you might think</p><p><a href="https://www.theguardian.com/technology/2018/jul/02/facebook-user-data-access-companies-privacy" target="_blank" rel="noopener noreferrer">https://www.theguardian.com/technology/2018/jul/02/facebook-...</a></p><p>Google ad system was accused of leaking user's data all over the place</p><p><a href="https://www.irishtimes.com/business/2025/01/17/privacy-groups-accuse-google-of-leaking-data-to-china/" target="_blank" rel="noopener noreferrer">https://www.irishtimes.com/business/2025/01/17/privacy-group...</a></p><p>They both supply governments and law enforcement agencies all over the globe user data as well</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139676">&gt; Google/Meta obviously know who you are, but they guard personal info zealously and do not share who you are with the advertiser.<p>They're a lot more free with selling and handing over people's data than you might think</p><p><a href="https://www.theguardian.com/technology/2018/jul/02/facebook-user-data-access-companies-privacy" target="_blank" rel="noopener noreferrer">https://www.theguardian.com/technology/2018/jul/02/facebook-...</a></p><p>Google ad system was accused of leaking user's data all over the place</p><p><a href="https://www.irishtimes.com/business/2025/01/17/privacy-groups-accuse-google-of-leaking-data-to-china/" target="_blank" rel="noopener noreferrer">https://www.irishtimes.com/business/2025/01/17/privacy-group...</a></p><p>They both supply governments and law enforcement agencies all over the globe user data as well</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139676">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139676" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dgellow</span>
+        
+        <span>2027/01/01 05:49</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Even without considering advertisers, Anthropic’s own plans sound so nefarious. Let’s say they get their way and end up drafting the rules of the future world order, do I want them to have been accumulating years of my personal, private chats and other data? No, I really don’t. Meta and google have fairly clear goals, make money (though their head of AI sounds insane). Anthropic goals sound more like world domination to get rid of those chaotic, unorganized, unpredictable, inefficient humans</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139264">Even without considering advertisers, Anthropic’s own plans sound so nefarious. Let’s say they get their way and end up drafting the rules of the future world order, do I want them to have been accumulating years of my personal, private chats and other data? No, I really don’t. Meta and google have fairly clear goals, make money (though their head of AI sounds insane). Anthropic goals sound more like world domination to get rid of those chaotic, unorganized, unpredictable, inefficient humans</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139264">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139264" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">autoexec</span>
+        
+        <span>2027/01/01 07:39</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; Meta and google have fairly clear goals, make money (though their head of AI sounds insane).<p>You can't trust any of them not to leverage the information they have for whatever they want, and of course even if you support their goals or assume they only care about money, and only money obtained though expected uses of your data, that's all subject to change with the management.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51140308">&gt; Meta and google have fairly clear goals, make money (though their head of AI sounds insane).<p>You can't trust any of them not to leverage the information they have for whatever they want, and of course even if you support their goals or assume they only care about money, and only money obtained though expected uses of your data, that's all subject to change with the management.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51140308">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51140308" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

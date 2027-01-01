@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grok 5 | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2027-01-01/">返回日报</a>
+      <div class="source-chip">Hacker News #8</div>
+      <h1>Grok 5</h1>
+      <p class="original-title">Grok 5</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 jdoliner</span>
+        <span>热度 950</span>
+        <span>回复 664</span>
+        <span>2027/01/01 04:43</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=51138528" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://spacexsi.com/news/grok-5" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-51138528.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>We’re launching Grok 5 in beta, our new frontier model for coding, engineering, and knowledge work.On real world SpaceX and Tesla engineering benchmarks, Grok 5 exceeds all publicly available models. Benchmarks like Artificial Analysis place Grok 5 as one of the strongest models.Benchmark scores for Grok 5 Beta, Grok 4.7, Claude Opus 5.6, Claude Opus 5.5, GPT-6.3 Astra, Gemini 4 Neon.Grok 5 is built for hard problems in engineering, math, and science, including chip design, flight software, and vehicle simulation to open research questions. It’s helpful without compromising on safety, holding firm against serious harm without refusing legitimate work in cybersecurity, machine learning, and game development.During the beta, API pricing is 50% off and we have substantially higher usage limits. If you are willing to share feedback and help us improve the model, apply to join the beta.DemosGames and 3D01 / 07GamesRacing through San FranciscoGrok 5 built all of San Francisco for a racing game, with routes down the curves of Lombard Street and past cable cars. It managed more than 350 agents and drew on city blueprints, NOAA seafloor and tide data, and the locations of 11,000 businesses.Engineering01 / 04EngineeringFast terminalWe built a high-performance terminal that runs on macOS, Windows and Linux. In our Linux tests, it opened a ready shell in 24.5 ms, searched 200,000 lines of history in 121 ms, and processed 159 MiB/s of output across eight realistic workloads.Grok 5 Early ResultsGrok BotGrok Bot has a unique harness. The main agent orchestrates work across many “helpers”, where some are specialized for different parts of knowledge work or computer use.The main orchestrator model is what users spend most of their time talking with. When Bot fans out work to helpers, it can dynamically adjust the effort level and model for different tasks. This gives us a variety of places to evaluate Grok 5 on real knowledge work tasks.In early results, Grok 5 is ~25-40% faster per turn in Bot. After a user sends a message, the first response from Bot arrives ~60% faster. Users have preferred the writing style and persistence of the model to complete long-running tasks.In addition to offline evals, we measure user satisfaction in Bot through online signals. This is our primary way to understand how different models perform on real tasks. Grok 5 is on par with other frontier models in user satisfaction. This improvement comes from training Grok 5 to better understand the Bot harness and learn from places where users were dissatisfied with Bot results in the past.StarshipGrok 5 was trained on navigation and control fundamentals that enable advancements in aerospace, safety-critical control systems, and robotics. We assessed Grok 5 against real-world problems that SpaceX guidance, navigation, and control (GNC) engineers have had to solve in the design of reusable rockets.Grok 5 scored the highest of the frontier models we tested, saturating the GNC test suite while completing tasks faster. Its attention to detail helps significantly in stressing and uncertain physics environments.SpaceX GNC EvalScoreTesla FirmwareGrok 5 sets a new record on TeslaBench: whether a model can do the job of a Tesla engineer working on embedded vehicle and Optimus software.The agent works inside a large production codebase, and changes have to fit cleanly into existing code and conventions. These tasks directly test the agent’s understanding of physics as well as mechanical and electrical engineering. The agent’s code has to run across multiple microcontrollers that communicate over protocols such as CAN, UDS, and Ethernet, and pass real-time vehicle simulation tests for validation.Cost EfficiencyGrok 5 is on the pareto frontier of cost efficiency. On some benchmarks, it costs less than half as much as other frontier models. On AA Briefcase, which measures professional knowledge work such as analysis and financial reports, Grok 5 leads GPT-6.3 Astra at 55% lower cost. On Databricks’ OfficeQA Pro V2, which tests answering questions from enterprise documents, Grok 5 costs about 40% less per task than Gemini 4 Neon and 60% less than Claude Fable 5.2.Cost per taskAgentic codingCodeBench 4.1Opus 5.6$15.62Grok 5 Beta$4.27Knowledge workArtificial Analysis BriefcaseFable 5.2$59.95Opus 5.6$22.29GPT-6.3 Astra$17.58Grok 5 Beta$7.93Enterprise documentsDatabricks OfficeQA Pro V2Fable 5.2~$8Gemini 4 Neon~$5Grok 5 Beta$3.13TrainingGrok 5 is a 1.8 trillion parameter looped transformer model, trained on 100 trillion tokens.A core measure of base model capability is perplexity, which reflects how well a model predicts and compresses unseen data. Grok 5 represents a major advancement in perplexity achieved through more training compute combined with data and algorithmic innovations.Base Model Bits per ByteLower is better0.1500.1550.1600.1650.1700.1750.1800.185Apr 2026Jul 2026Oct 2026Jan 2027Training completion date225BGrok 4.5 (1.5T)Grok 4.7 (2.1T)1.6T1.7TGrok 5 (1.8T)We evaluate our base models on internal codebases. These numbers are not comparable across companies and do not reflect capability improvements from Reinforcement Learning.Grok 5 is the first model using our new C++ stack, trained on 220,000 NVIDIA GPUs in 11 days. Every critical-path component, including our parallelism strategies and custom compute and communication kernels, is built in-house allowing us to directly optimize for our hardware. We design the model architecture for NVIDIA GB300 NVL72, carefully scheduling operations and batches across each 72-GPU rack to fully utilize available memory and bandwidth (C2C / NVLink / RoCE).The achieved elasticity and fault tolerance allow all training to run with minimal supervision.Training Speed Over TimeFLOPs / day (log scale)1×2×5×10×25×Jul 2026Oct 2026Jan 2027Training completion dateOld InfraNew InfraGrok 4.5 (1.5T)Grok 4.7 (2.1T)1.6T1.7TGrok 5 (1.8T)We also substantially improved hardware utilization during training. Each GB300 NVL72 rack is rated for 136 kilowatts of power. Our goal is to run the hardware as close to its rated maximum as possible. During Grok 5’s training, the median rack ran at 86% of its rated power and our next model is already running at 91%.We invested heavily in tools to generate, filter, and analyze every dataset that goes into the model. The improved pipeline turns raw data into high-quality, diverse training data 10x faster than before. Our code and other specialized pipelines now finish in about 8 hours, letting teams test data changes at full scale overnight. And for supervised fine-tuning, most experiments now train at full scale in under 30 minutes.Reinforcement LearningWe rewrote our reinforcement learning stack to train Grok 5.We designed a central rollout framework flexible enough to accommodate tasks in diverse domains, allowing us to apply infrastructure improvements and data quality standards across all our tasks. Investing in this framework has allowed us to iterate faster, scaling RL to hundreds of diverse datasets, eliminating entire classes of bugs from our production runs, and enabling resumable agentic rollouts via VM snapshots. The same framework is used in our async evaluation infrastructure that continuously tracks model performance during training.We can scale every component of our RL training jobs up or down, change the data mix, tune the configuration, and release new code on-the-fly without needing to stop an in-progress run. Live updates are done smoothly without interrupting running rollouts, reducing the bias on the RL objective.Naively applying our non-looped recipe would result in slow optimization due to the high gradient variance of RL interacting poorly with the higher effective depth. We fixed this with recipe improvements and saw stronger reward climbs with looped models than similar non-looped ones. We were able to then scale looped RL runs to tens of millions of rollouts with up to millions of tokens each.Our RL runs spanned coding, agentic computer use, science, knowledge work, and engineering, with a strong emphasis on real world engineering environments created by our more than twenty capability teams solving frontier problems in the physical world at SpaceX and Tesla.InferenceGrok 5 is served by our new in-house inference engine, where every hot-path operation, from attention and low-precision MoE GEMMs to multi-node NVLink collectives, is written in pure CUDA and inline PTX with no external kernel or communication libraries.Because a looped model runs more layers per token, microsecond overhead compounds quickly. We fuse normalization, routing, and quantization into neighboring attention, MoE, and collective kernels, and start each kernel&#39;s prefetches before the previous one finishes to overlap compute and communication.Instead of duplicating CUDA graphs across shapes, our custom first-principles graph runtime patches dynamic state in place in sub-microseconds, replaying full looped decode steps with minimal HBM and launch overhead. Speculative verification, sampling, and drafting run chained on the GPU without host round trips while the CPU prepares the next batch.Prefill and decode run on disaggregated GPU pools over RDMA, backed by a prefix cache spanning peer GPUs over NVLink, host DRAM, and NVMe so long agentic sessions reuse context. Together, our fleet serves 5x more tokens per GPU than with Grok 4.7.The same engine powers RL rollouts, graders, SFT teachers, and evaluations inside our training loop, keeping training and production serving numerically aligned.SafetyWe believe capability and safety should advance together, and the same intelligence that solves harder problems should also exercise wiser judgment. Grok 5 is designed to draw clear, principled boundaries, with safeguards designed to hold firm against serious harm while respecting users’ autonomy to pursue legitimate goals across domains including biomedical research, science and engineering, and cyber defense.Grok 5 performs well on our safety evaluations for biological risk, cybersecurity, and jailbreak resistance. Before the beta, Grok 5 went through safety testing—including by independent external evaluators for some high-risk domains—across areas such as biological risk, cybersecurity, child safety, and self-harm. This testing is a critical part of our model hardening process, helping us understand how the model could be misused and informing the safeguards we put in place before release.Safety evaluations for Grok 5 Beta and Grok 4.7.↑ Higher is better. ↓ Lower is better.We know our customers want the most sophisticated models available defending their systems, and we believe Grok 5 will be a valuable addition to the tools their security teams already rely on. Teams can use it to audit their codebases for vulnerabilities, catch security flaws in code review before they ship, and trace a vulnerability to its root cause and write the patch. Greater cybersecurity capability also warrants special care, so we deploy Grok 5 with dedicated safeguards designed to limit offensive misuse.We will share more detail on our safety evaluations in the upcoming Grok 5 model card.Pricing &amp; AvailabilityApply to join the Grok 5 beta to share your feedback to help us improve the model. For enterprise customers, contact your account team to discuss beta access.Grok 5 is priced at $2/M input, $6/M output, and $0.2/M cached tokens. During the beta, API pricing is 50% off and we have substantially higher usage limits. Long context (1M) will be available at 3x the standard price after the beta period.Try it in Grok Build.Get started today at grok.com</li></ul>
+      
+      <p class="reason">命中 5 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><p>暂无正文</p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><p>暂无原文</p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">programjames</span>
+        
+        <span>2027/01/01 05:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I'm sure other frontier labs have employees that "get it" but reading this blog post really demonstrates that the Grok engineers <i>get it</i>. The improvements they highlight in their training are exactly the things a conscious person looking to remove bottlenecks would fix first:<p>1. Rewriting the RL stack to be extremely flexible, to maximize experiment throughput. I remember a few months ago when ClosedAI announced their engineers had seen a massive productivity increase—to an average of two experiments a week! I remember at that time scoffing with the researchers at my lab: <i>only</i> two experiments a week? We each do at least that many a day! Getting the iteration cycle down to hours or minutes is important so that humans thinking/guiding experiments are the bottleneck, not humans waiting on experiments.</p><p>2. Not treating "100% GPU utilization" as full GPU usefulization. In reality your goal is not to make the GPU full, it is to make it useful. As they put it in their blog post, "our custom first-principles graph runtime patches dynamic state in place in sub-microseconds, replaying full looped decode steps with minimal HBM and launch overhead." There are many, many optimizations that pop out once you realize kernel optimization is closer to a dependency graph + algebraic problem (famously, Winograd convolution for CNNs, FlashAttention for transformers). I am impressed that the Grok engineers are at the point where they are doing online compiler optimizations!</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138973">I'm sure other frontier labs have employees that "get it" but reading this blog post really demonstrates that the Grok engineers <i>get it</i>. The improvements they highlight in their training are exactly the things a conscious person looking to remove bottlenecks would fix first:<p>1. Rewriting the RL stack to be extremely flexible, to maximize experiment throughput. I remember a few months ago when ClosedAI announced their engineers had seen a massive productivity increase—to an average of two experiments a week! I remember at that time scoffing with the researchers at my lab: <i>only</i> two experiments a week? We each do at least that many a day! Getting the iteration cycle down to hours or minutes is important so that humans thinking/guiding experiments are the bottleneck, not humans waiting on experiments.</p><p>2. Not treating "100% GPU utilization" as full GPU usefulization. In reality your goal is not to make the GPU full, it is to make it useful. As they put it in their blog post, "our custom first-principles graph runtime patches dynamic state in place in sub-microseconds, replaying full looped decode steps with minimal HBM and launch overhead." There are many, many optimizations that pop out once you realize kernel optimization is closer to a dependency graph + algebraic problem (famously, Winograd convolution for CNNs, FlashAttention for transformers). I am impressed that the Grok engineers are at the point where they are doing online compiler optimizations!</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138973">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138973" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">porphyra</span>
+        
+        <span>2027/01/01 05:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">&gt; ClosedAI announced their engineers had seen a massive productivity increase—to an average of two experiments a week<p>Do you have a source for that? I looked at the graph in [1] titled "Experiment velocity has increased" and it seems to be a 2x multiplier over the previous amount, rather than an absolute count on the number of experiments.</p><p>[1] <a href="https://openai.com/index/research-acceleration-view-inside-openai/" target="_blank" rel="noopener noreferrer">https://openai.com/index/research-acceleration-view-inside-o...</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139273">&gt; ClosedAI announced their engineers had seen a massive productivity increase—to an average of two experiments a week<p>Do you have a source for that? I looked at the graph in [1] titled "Experiment velocity has increased" and it seems to be a 2x multiplier over the previous amount, rather than an absolute count on the number of experiments.</p><p>[1] <a href="https://openai.com/index/research-acceleration-view-inside-openai/" target="_blank" rel="noopener noreferrer">https://openai.com/index/research-acceleration-view-inside-o...</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139273">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139273" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">programjames</span>
+        
+        <span>2027/01/01 05:59</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">You are right, it was 2x/week, not 2/week. That makes more sense, and I was wrong to scoff, assuming they were doing &gt;1/day back in 2025.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139346">You are right, it was 2x/week, not 2/week. That makes more sense, and I was wrong to scoff, assuming they were doing &gt;1/day back in 2025.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139346">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139346" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">trehans</span>
+        
+        <span>2027/01/01 19:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If it was a 2x multiplier, then the unit of 2x / week doesn't make sense, since the multiplier would be the same no matter the unit of time</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51145427">If it was a 2x multiplier, then the unit of 2x / week doesn't make sense, since the multiplier would be the same no matter the unit of time</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51145427">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51145427" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">jdiff</span>
+        
+        <span>2027/01/01 20:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If internally experiments are measured week-to-week, it could be that detail leaking out of its context.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51145926">If internally experiments are measured week-to-week, it could be that detail leaking out of its context.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51145926">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51145926" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">unsloppable</span>
+        
+        <span>2027/01/01 06:15</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Ever since I read about capability traps [1] I've been calling this "capability engineering".<p>1. <a href="https://akikoo.medium.com/breaking-free-from-the-capability-trap-ab85c0ac1959" target="_blank" rel="noopener noreferrer">https://akikoo.medium.com/breaking-free-from-the-capability-...</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139506">Ever since I read about capability traps [1] I've been calling this "capability engineering".<p>1. <a href="https://akikoo.medium.com/breaking-free-from-the-capability-trap-ab85c0ac1959" target="_blank" rel="noopener noreferrer">https://akikoo.medium.com/breaking-free-from-the-capability-...</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139506">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139506" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">antupis</span>
+        
+        <span>2027/01/01 14:13</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">It looks more like there is no moat. SpaceX starts doing distillation -&gt; huge jump in benchmarks.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51143519">It looks more like there is no moat. SpaceX starts doing distillation -&gt; huge jump in benchmarks.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51143519">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51143519" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">simjnd</span>
+        
+        <span>2027/01/01 17:53</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I don't think they just started doing it, IMO it's pretty safe to assume every single lab on Earth has been distilling for a while</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51144822">I don't think they just started doing it, IMO it's pretty safe to assume every single lab on Earth has been distilling for a while</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51144822">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51144822" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">seydor</span>
+        
+        <span>2027/01/01 19:50</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">And they SHOULD be doing that and the open source community should be supporting that</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51145724">And they SHOULD be doing that and the open source community should be supporting that</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51145724">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51145724" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">dgellow</span>
+        
+        <span>2027/01/01 21:21</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Yes, the idea that distillation is theft or bad should be dismissed on its face</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51146486">Yes, the idea that distillation is theft or bad should be dismissed on its face</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51146486">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51146486" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">consensus1</span>
+        
+        <span>2027/01/01 23:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">The output of a LLM is not copyrightable or protected IP in any form, so this is correct.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51147737">The output of a LLM is not copyrightable or protected IP in any form, so this is correct.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51147737">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51147737" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Revanche1367</span>
+        
+        <span>2027/01/02 00:17</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">That’s true for now, I bet Anthropic is already lobbying to change that.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51148301">That’s true for now, I bet Anthropic is already lobbying to change that.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51148301">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51148301" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">origini</span>
+        
+        <span>2027/01/02 00:22</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">They shouldn't do it as a Frontierlab. For everyone else who enjoys being and staying second, sure go ahead.<p>You are limiting yourself massivly if you have to distill from 3th party (excluding your own big model distilling down or distilling for more compute time).</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51148357">They shouldn't do it as a Frontierlab. For everyone else who enjoys being and staying second, sure go ahead.<p>You are limiting yourself massivly if you have to distill from 3th party (excluding your own big model distilling down or distilling for more compute time).</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51148357">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51148357" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">simjnd</span>
+        
+        <span>2027/01/02 01:16</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">How would having more high quality data options to train a model be "limiting yourself massively"?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51149052">How would having more high quality data options to train a model be "limiting yourself massively"?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51149052">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51149052" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">origini</span>
+        
+        <span>2027/01/02 01:36</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">As a frontier lab, you better drive all aspects of the pipeline which also means having this high quality data in the first place.<p>No need for random distillation of a competitor if you know you have the best data anyway.</p><p>You don't build the 'frontier' f1 car with the engine of your competitor, you build it yourself. You using the engine of a competitor clearly shows you can't compete with your competitor on this part, very bad if its the core part of what makes the difference.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51149331">As a frontier lab, you better drive all aspects of the pipeline which also means having this high quality data in the first place.<p>No need for random distillation of a competitor if you know you have the best data anyway.</p><p>You don't build the 'frontier' f1 car with the engine of your competitor, you build it yourself. You using the engine of a competitor clearly shows you can't compete with your competitor on this part, very bad if its the core part of what makes the difference.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51149331">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51149331" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">barrkel</span>
+        
+        <span>2027/01/01 14:18</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><a href="https://x.com/dylan522p/status/2138797491889807412" target="_blank" rel="noopener noreferrer">https://x.com/dylan522p/status/2138797491889807412</a></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51143556"><a href="https://x.com/dylan522p/status/2138797491889807412" target="_blank" rel="noopener noreferrer">https://x.com/dylan522p/status/2138797491889807412</a></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51143556">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51143556" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">SturgeonsLaw</span>
+        
+        <span>2027/01/01 19:01</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">If Claude didn't nerf cybersecurity those overlaps would look pretty similar</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51145308">If Claude didn't nerf cybersecurity those overlaps would look pretty similar</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51145308">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51145308" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">m00x</span>
+        
+        <span>2027/01/01 19:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">How would Grok get good at cybersecurity and ML by distilling claude if claude was nerfed?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51145605">How would Grok get good at cybersecurity and ML by distilling claude if claude was nerfed?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51145605">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51145605" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">usef-</span>
+        
+        <span>2027/01/01 20:48</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Anthropic said back in the mythos release that the large improvements to cybersecurity/hacking happened without them training specifically for it; it was seemingly due to the general improvements to coding etc. Something similar _could_ have happened here.<p>(but, it goes without saying that they're also bringing their own data/info via Cursor and its vast usage, among other things. "distillation" is far too broad a dismissal as the sole reason for improvement)</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51146206">Anthropic said back in the mythos release that the large improvements to cybersecurity/hacking happened without them training specifically for it; it was seemingly due to the general improvements to coding etc. Something similar _could_ have happened here.<p>(but, it goes without saying that they're also bringing their own data/info via Cursor and its vast usage, among other things. "distillation" is far too broad a dismissal as the sole reason for improvement)</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51146206">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51146206" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">[deleted]</span>
+        
+        <span>2027/01/01 20:47</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh"><p>[deleted]</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51146192"><p>[deleted]</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51146192">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51146192" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>

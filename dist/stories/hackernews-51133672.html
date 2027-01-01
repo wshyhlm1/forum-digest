@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChatGPT Desktop uploads local code with training and analytics off | AI/科技论坛日报</title>
+  <style>
+  :root {
+    --bg: #f6f7f4;
+    --paper: #ffffff;
+    --ink: #202124;
+    --muted: #687076;
+    --line: #d9ded8;
+    --accent: #c24f18;
+    --accent-soft: #fff1e8;
+    --blue: #255f85;
+    --green: #276749;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.62;
+  }
+  .page {
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 18px 14px 72px;
+  }
+  .topbar, .section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+  .subtitle, .original-title, .muted, .reason {
+    color: var(--muted);
+  }
+  .subtitle, .original-title {
+    margin: 6px 0 0;
+  }
+  .source-chip {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .meta-line, .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .btn.secondary {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .source-section {
+    margin-top: 18px;
+  }
+  .source-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--line);
+  }
+  .source-header h2, .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+  .section h3 {
+    margin: 14px 0 6px;
+    font-size: 1rem;
+  }
+  .story-list {
+    display: grid;
+    gap: 10px;
+  }
+  .story-card {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .rank {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .story-card h3 {
+    margin: 4px 0 0;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .story-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .story-card h3 a:hover {
+    text-decoration: underline;
+  }
+  .summary-preview {
+    margin: 8px 0 0;
+  }
+  .compact-list ul, .section ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .compact-list li + li, .section li + li {
+    margin-top: 4px;
+  }
+  .post-body, .comment-text {
+    overflow-wrap: anywhere;
+  }
+  .post-body code, .comment-text code {
+    background: #eef1ef;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .post-body pre, .comment-text pre {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 6px;
+    background: #202124;
+    color: #f6f7f4;
+  }
+  .comment-tree {
+    display: grid;
+    gap: 8px;
+  }
+  .comment-node {
+    border-left: 2px solid var(--line);
+    padding-left: 10px;
+  }
+  .comment-node.depth-2 { border-left-color: #adc7ba; }
+  .comment-node.depth-3, .comment-node.depth-4 { border-left-color: #95afc0; }
+  .comment-node > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .comment-body {
+    padding: 8px 0 4px;
+  }
+  .comment-children {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .badge, .count {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .empty-source {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .is-hidden { display: none; }
+  .redirect-page {
+    min-height: 65vh;
+    display: grid;
+    place-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .story-card {
+      grid-template-columns: 1fr;
+    }
+    .rank {
+      margin-bottom: -4px;
+    }
+  }
+  </style>
+</head>
+<body data-page="story">
+  <main class="page story-page">
+    <header class="topbar">
+      <a class="back-link" href="https://wshyhlm1.github.io/forum-digest/batches/2027-01-01/">返回日报</a>
+      <div class="source-chip">Hacker News #6</div>
+      <h1>ChatGPT Desktop uploads local code with training and analytics off</h1>
+      <p class="original-title">ChatGPT Desktop uploads local code with training and analytics off</p>
+      <div class="meta-line">
+        <span>AI</span>
+        <span>作者 ff00rr</span>
+        <span>热度 1393</span>
+        <span>回复 484</span>
+        <span>2026/12/31 23:01</span>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://news.ycombinator.com/item?id=51133672" target="_blank" rel="noopener noreferrer">打开原帖</a>
+        <a class="btn" href="https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass" target="_blank" rel="noopener noreferrer">打开外部链接</a>
+        <a class="btn secondary" href="https://wshyhlm1.github.io/forum-digest/stories/hackernews-51133672.json">JSON</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <h2>摘要</h2>
+      <ul><li>https://github.com/openai/codex/issues/71902https://x.com/thsottiaux/status/2138705110570336332</li></ul>
+      
+      <p class="reason">命中 3 个 AI/科技关键词。</p>
+    </section>
+
+    <section class="section">
+      <h2>正文翻译</h2>
+      <div class="post-body" data-role="story-zh"><a href="https://github.com/openai/codex/issues/71902" target="_blank" rel="noopener noreferrer">https://github.com/openai/codex/issues/71902</a><p><a href="https://x.com/thsottiaux/status/2138705110570336332" target="_blank" rel="noopener noreferrer">https://x.com/thsottiaux/status/2138705110570336332</a></p></div>
+      <div class="post-body is-hidden" data-role="story-raw"><a href="https://github.com/openai/codex/issues/71902" target="_blank" rel="noopener noreferrer">https://github.com/openai/codex/issues/71902</a><p><a href="https://x.com/thsottiaux/status/2138705110570336332" target="_blank" rel="noopener noreferrer">https://x.com/thsottiaux/status/2138705110570336332</a></p></div>
+      <button type="button" class="btn secondary" data-action="toggle-story-raw">原文</button>
+    </section>
+
+    <section class="section comments">
+      <h2>回复翻译 <span class="count">20</span></h2>
+      <div class="comment-tree">
+        
+    <details class="comment-node depth-1">
+      <summary>
+        <span class="meta-author">minimaxir</span>
+        
+        <span>2027/01/01 02:38</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Response from Tibo: <a href="https://x.com/thsottiaux/status/2138705110570336332" target="_blank" rel="noopener noreferrer">https://x.com/thsottiaux/status/2138705110570336332</a><p>&gt; First, if you have training turned off in Codex, we don’t use your data to train our models. We enforce this on the server, regardless of what the client sends us. We’ve confirmed that this was respected here as well.</p><p>&gt; Now, about the Git diffs. I just went through the code with the team. In June, we shipped a bug in the Codex app that caused it to send local code changes after a turn to our servers even when analytics was turned off. The code that handles Git diffs after a turn took a different path from the rest of our analytics and missed the relevant checks. The data reaches the servers, after which it goes unused. Overall, that’s a pretty unfortunate mistake and isn’t what you would expect to happen.</p><p>&gt; We’ve disabled the feature and deployed a server-side change to discard these events. We’re also refactoring how we handle these settings so individual features can’t accidentally bypass them.</p><p>&gt; As part of this, we’ll do an audit to see if we’ve missed anything else and will follow-up with publication of the list of analytics that is intended to be collected when the settings is on. Our intent here is that you can disable all data collection outside of what’s strictly necessary for the normal functioning of the agent.</p><p>---</p><p>In a reply:</p><p>&gt;&gt; You mentioned the data reached your servers but went unused. Was that data retained anywhere, including logs or backups? And will previously collected data be permanently deleted?</p><p>&gt; Data was stored without processing. All data that unintentionally made it to our servers is in the process of being deleted and that deletion will be completed today.</p><p>&gt;&gt; Also, when did OpenAI first become aware of this issue?</p><p>&gt; We became aware of it a couple of hours ago some time after 7:30am, after which the investigation immediately started to understand the issue. We receive a too many GitHub issues to go through, but I am looking with the team for better ways to surface issues filed that are related to privacy &amp; security.</p><p>&gt;&gt; Given that this dates back to June, will affected users be able to determine what information was collected from their machines?</p><p>&gt; We're deleting the data that made it to the servers by mistake and will not retain the data or any information about the data itself, which means that we won't be able to provide this information.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51136933">Response from Tibo: <a href="https://x.com/thsottiaux/status/2138705110570336332" target="_blank" rel="noopener noreferrer">https://x.com/thsottiaux/status/2138705110570336332</a><p>&gt; First, if you have training turned off in Codex, we don’t use your data to train our models. We enforce this on the server, regardless of what the client sends us. We’ve confirmed that this was respected here as well.</p><p>&gt; Now, about the Git diffs. I just went through the code with the team. In June, we shipped a bug in the Codex app that caused it to send local code changes after a turn to our servers even when analytics was turned off. The code that handles Git diffs after a turn took a different path from the rest of our analytics and missed the relevant checks. The data reaches the servers, after which it goes unused. Overall, that’s a pretty unfortunate mistake and isn’t what you would expect to happen.</p><p>&gt; We’ve disabled the feature and deployed a server-side change to discard these events. We’re also refactoring how we handle these settings so individual features can’t accidentally bypass them.</p><p>&gt; As part of this, we’ll do an audit to see if we’ve missed anything else and will follow-up with publication of the list of analytics that is intended to be collected when the settings is on. Our intent here is that you can disable all data collection outside of what’s strictly necessary for the normal functioning of the agent.</p><p>---</p><p>In a reply:</p><p>&gt;&gt; You mentioned the data reached your servers but went unused. Was that data retained anywhere, including logs or backups? And will previously collected data be permanently deleted?</p><p>&gt; Data was stored without processing. All data that unintentionally made it to our servers is in the process of being deleted and that deletion will be completed today.</p><p>&gt;&gt; Also, when did OpenAI first become aware of this issue?</p><p>&gt; We became aware of it a couple of hours ago some time after 7:30am, after which the investigation immediately started to understand the issue. We receive a too many GitHub issues to go through, but I am looking with the team for better ways to surface issues filed that are related to privacy &amp; security.</p><p>&gt;&gt; Given that this dates back to June, will affected users be able to determine what information was collected from their machines?</p><p>&gt; We're deleting the data that made it to the servers by mistake and will not retain the data or any information about the data itself, which means that we won't be able to provide this information.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51136933">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51136933" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">nurple</span>
+        
+        <span>2027/01/01 05:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Back in 2019, Shoshana Zuboff detailed this exact strategy of plausible deniability: "oops, so sorry, we didn't know there was [data collection] there! Sorry, sorry. Somebody put that [data collection] there, but we never intended to use it! This is their business, to obfuscate, to misdirect, to engineer our ignorance with mechanisms and methods that are indetectable and indecipherable, and if they confront you, deny it, deny it as long as possible until they habituate. If there's some element that fails to get habituated, then create an adaptation... it will be back."<p><a href="https://youtu.be/hIXhnWUmMvw?t=1314" target="_blank" rel="noopener noreferrer">https://youtu.be/hIXhnWUmMvw?t=1314</a></p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139220">Back in 2019, Shoshana Zuboff detailed this exact strategy of plausible deniability: "oops, so sorry, we didn't know there was [data collection] there! Sorry, sorry. Somebody put that [data collection] there, but we never intended to use it! This is their business, to obfuscate, to misdirect, to engineer our ignorance with mechanisms and methods that are indetectable and indecipherable, and if they confront you, deny it, deny it as long as possible until they habituate. If there's some element that fails to get habituated, then create an adaptation... it will be back."<p><a href="https://youtu.be/hIXhnWUmMvw?t=1314" target="_blank" rel="noopener noreferrer">https://youtu.be/hIXhnWUmMvw?t=1314</a></p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139220">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139220" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">spongebobstoes</span>
+        
+        <span>2027/01/01 06:45</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">can you describe what a better response would look like?<p>if you start by assuming bad intent then of course you reach negative conclusions</p><p>don't mistake cynicism for wisdom</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139775">can you describe what a better response would look like?<p>if you start by assuming bad intent then of course you reach negative conclusions</p><p>don't mistake cynicism for wisdom</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139775">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139775" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hoytschermerhrn</span>
+        
+        <span>2027/01/01 08:17</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I’ve done advertising at companies we’ve all heard of, and any undisclosed // accidental data collection at this scale would result in class action lawsuits, government regulatory investigations, and firings of individuals if not entire teams.<p>The fact that these foundation labs continue to allow untrained individuals (instead of official statements from PR, Legal, etc.) to make public statements tells me they have poor internal control &amp; are doing questionable things with our data.  In no world would I consider these recent events to be “good responses”.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51140683">I’ve done advertising at companies we’ve all heard of, and any undisclosed // accidental data collection at this scale would result in class action lawsuits, government regulatory investigations, and firings of individuals if not entire teams.<p>The fact that these foundation labs continue to allow untrained individuals (instead of official statements from PR, Legal, etc.) to make public statements tells me they have poor internal control &amp; are doing questionable things with our data.  In no world would I consider these recent events to be “good responses”.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51140683">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51140683" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">hedora</span>
+        
+        <span>2027/01/02 02:35</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I’m sure there are reputable companies that pay for advertising, but did you follow the Google antitrust trial?  They were found guilty, but the judge opted not to punish them at all.<p>Anyway, as part of it, the executives testified on intentional mishandling of data, multi-sided fraud in the auction businesses, etc, etc, and that behavior is all continuing to this day.</p><p>There have been 100’s-1000’s of incidents when fortune 500 companies accidentally shared data with Google’s ad algorithms.  I know of zero incidents where Google announced they planned to delete the misappropriated consumer data (which often included financial records, healthcare data, etc.)</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51150226">I’m sure there are reputable companies that pay for advertising, but did you follow the Google antitrust trial?  They were found guilty, but the judge opted not to punish them at all.<p>Anyway, as part of it, the executives testified on intentional mishandling of data, multi-sided fraud in the auction businesses, etc, etc, and that behavior is all continuing to this day.</p><p>There have been 100’s-1000’s of incidents when fortune 500 companies accidentally shared data with Google’s ad algorithms.  I know of zero incidents where Google announced they planned to delete the misappropriated consumer data (which often included financial records, healthcare data, etc.)</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51150226">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51150226" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">deaux</span>
+        
+        <span>2027/01/02 02:56</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">A huge, frontpage apology big banner to every single Codex App user would be a start.<p>Just a start.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51150534">A huge, frontpage apology big banner to every single Codex App user would be a start.<p>Just a start.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51150534">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51150534" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">Timon3</span>
+        
+        <span>2027/01/01 07:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Don't mistake naivete for neutrality. It's not cynical to accept that tech businesses have been using such strategies for more than a decade.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139980">Don't mistake naivete for neutrality. It's not cynical to accept that tech businesses have been using such strategies for more than a decade.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139980">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139980" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">npunt</span>
+        
+        <span>2027/01/01 08:06</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">when accidental things bend one way repeatedly, that raises questions. "cui bono?" is a roman phrase; these issues have been with us for a long long time.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51140573">when accidental things bend one way repeatedly, that raises questions. "cui bono?" is a roman phrase; these issues have been with us for a long long time.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51140573">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51140573" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">nurple</span>
+        
+        <span>2027/01/01 12:25</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">What? Your query is exactly what one of their bots, that is looking to optimize the plausible deniability of their messaging would ask. Is it not pretty self-evident, with all of the recent revelations of what ANT is harvesting from people's systems, ostensibly to protect themselves from being scraped like they did against the whole of humanity, that they're building a system of total control that puts them at the head of everything that is allowed? Alignment without control, indeed. It's pretty clear, even beneath the plausible deniability, that they want to be the arbiters of everything: <a href="https://www.youtube.com/watch?v=jTOKygvRI8g" target="_blank" rel="noopener noreferrer">https://www.youtube.com/watch?v=jTOKygvRI8g</a><p>Your questioning wreaks of slant like Brian Herbert reframed the Butlerian Jihad as a fight against machines that rebelled against humans, rather than what it actually was, machines being used by the "elite" to enslave the rest of humanity, which is exactly where we're heading.</p><p>These companies wash their responsibility for evil by blaming it on the systems that they created, so that they can keep moving towards the reality that they really want, being the arbiters of everything that anyone thinks or does.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51142852">What? Your query is exactly what one of their bots, that is looking to optimize the plausible deniability of their messaging would ask. Is it not pretty self-evident, with all of the recent revelations of what ANT is harvesting from people's systems, ostensibly to protect themselves from being scraped like they did against the whole of humanity, that they're building a system of total control that puts them at the head of everything that is allowed? Alignment without control, indeed. It's pretty clear, even beneath the plausible deniability, that they want to be the arbiters of everything: <a href="https://www.youtube.com/watch?v=jTOKygvRI8g" target="_blank" rel="noopener noreferrer">https://www.youtube.com/watch?v=jTOKygvRI8g</a><p>Your questioning wreaks of slant like Brian Herbert reframed the Butlerian Jihad as a fight against machines that rebelled against humans, rather than what it actually was, machines being used by the "elite" to enslave the rest of humanity, which is exactly where we're heading.</p><p>These companies wash their responsibility for evil by blaming it on the systems that they created, so that they can keep moving towards the reality that they really want, being the arbiters of everything that anyone thinks or does.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51142852">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51142852" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">wolvesechoes</span>
+        
+        <span>2027/01/02 03:35</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">[dead]</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51151087">[dead]</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51151087">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51151087" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-2">
+      <summary>
+        <span class="meta-author">dr_kiszonka</span>
+        
+        <span>2027/01/01 03:04</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Thanks for reposting it here.<p>Do we trust Tibo?</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137270">Thanks for reposting it here.<p>Do we trust Tibo?</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137270">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137270" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">sudo_cowsay</span>
+        
+        <span>2027/01/01 03:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">For the most part</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137346">For the most part</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137346">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137346" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">raffael_de</span>
+        
+        <span>2027/01/01 09:44</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">in the absence of hard facts you only have plausibility and do you think a Riemann-proving-level-of-intelligence AI at infinite disposal would be able to construct a plausible because airtight and sufficiently complex excuse?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51141557">in the absence of hard facts you only have plausibility and do you think a Riemann-proving-level-of-intelligence AI at infinite disposal would be able to construct a plausible because airtight and sufficiently complex excuse?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51141557">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51141557" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">chiengineer3</span>
+        
+        <span>2027/01/01 03:15</span>
+        <span class="badge">deleted</span>
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">[dead]</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137450">[dead]</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137450">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137450" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">Bombthecat</span>
+        
+        <span>2027/01/01 03:37</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I, personally, don't trust any AI company.
+Especially when it comes to training/ gathering data. They have no boundaries</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137751">I, personally, don't trust any AI company.
+Especially when it comes to training/ gathering data. They have no boundaries</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137751">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137751" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">folkrav</span>
+        
+        <span>2027/01/01 04:24</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I find the very idea of trusting what these companies - who built themselves by feeding their models zettabytes of both public and scraped/torrented data - have to say about responsible data usage, to be a very silly concept.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138341">I find the very idea of trusting what these companies - who built themselves by feeding their models zettabytes of both public and scraped/torrented data - have to say about responsible data usage, to be a very silly concept.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138341">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138341" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">deeepr</span>
+        
+        <span>2027/01/01 05:31</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">I think it's absolutely insane anyone would take their word when the incentive is obvious and the industry is partially built upon stealing data in very similar manners. Guy on Twitter Saying Oopsie doesn't even begin to cut it for me. Everyone thinking this is (supposed to be) a big deal must feel insane when Guy On Twitter Saying Oopsie gets caught red handed, says Oopsie, and then nothing comes of it. Let me reassure you that you aren't insane if you feel this way. This company, and Anthropic, are both intentionally trying to cheat as much as possible and will never, ever admit it.<p>Edit: just remembered that they're literally playing the same playbook. "We're deleting the data so we can't tell you who was affected, Oopsie".</p><p>That's just your ex deleting the cheating texts so you can't read them. They aren't doing it because they're sorry.</p></div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51139058">I think it's absolutely insane anyone would take their word when the incentive is obvious and the industry is partially built upon stealing data in very similar manners. Guy on Twitter Saying Oopsie doesn't even begin to cut it for me. Everyone thinking this is (supposed to be) a big deal must feel insane when Guy On Twitter Saying Oopsie gets caught red handed, says Oopsie, and then nothing comes of it. Let me reassure you that you aren't insane if you feel this way. This company, and Anthropic, are both intentionally trying to cheat as much as possible and will never, ever admit it.<p>Edit: just remembered that they're literally playing the same playbook. "We're deleting the data so we can't tell you who was affected, Oopsie".</p><p>That's just your ex deleting the cheating texts so you can't read them. They aren't doing it because they're sorry.</p></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51139058">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51139058" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">crote</span>
+        
+        <span>2027/01/01 04:31</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Do we trust the company with a well-established track record of mass IP rights violation to not violate <i>your</i> IP rights?</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51138406">Do we trust the company with a well-established track record of mass IP rights violation to not violate <i>your</i> IP rights?</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51138406">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51138406" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        <div class="comment-children">
+    <details class="comment-node depth-4">
+      <summary>
+        <span class="meta-author">npunt</span>
+        
+        <span>2027/01/01 08:08</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Leopards wouldn't take <i>my</i> IP</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51140593">Leopards wouldn't take <i>my</i> IP</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51140593">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51140593" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+    <details class="comment-node depth-3">
+      <summary>
+        <span class="meta-author">aleqs</span>
+        
+        <span>2027/01/01 03:23</span>
+        
+      </summary>
+      <div class="comment-body">
+        <div class="comment-text" data-role="comment-zh">Sam Altman's marketing guy? Don't see any reason to ever doubt such a guy.</div>
+        <div class="comment-text is-hidden" data-role="comment-raw" data-comment-key="hackernews-51137557">Sam Altman's marketing guy? Don't see any reason to ever doubt such a guy.</div>
+        <div class="actions">
+          <button type="button" class="btn secondary" data-action="toggle-raw" data-comment-key="hackernews-51137557">原文</button>
+          <button type="button" class="btn secondary" data-action="toggle-expand">展开</button>
+          <a class="btn secondary" href="https://news.ycombinator.com/item?id=51137557" target="_blank" rel="noopener noreferrer">楼层</a>
+        </div>
+        
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  </div>
+      </div>
+    </details>
+  
+      </div>
+    </section>
+  </main>
+  <script>
+    
+  (() => {
+    function togglePair(primary, secondary, button, primaryLabel, secondaryLabel) {
+      const showSecondary = secondary.classList.contains("is-hidden");
+      primary.classList.toggle("is-hidden", showSecondary);
+      secondary.classList.toggle("is-hidden", !showSecondary);
+      button.textContent = showSecondary ? primaryLabel : secondaryLabel;
+    }
+
+    document.querySelectorAll('[data-action="toggle-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const card = button.closest(".comment-body");
+        const zh = card?.querySelector('[data-role="comment-zh"]');
+        const raw = card?.querySelector('[data-role="comment-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-expand"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const details = button.closest("details");
+        if (details) {
+          details.open = !details.open;
+          button.textContent = details.open ? "收起" : "展开";
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-action="toggle-story-raw"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        const zh = document.querySelector('[data-role="story-zh"]');
+        const raw = document.querySelector('[data-role="story-raw"]');
+        if (zh && raw) {
+          togglePair(zh, raw, button, "译文", "原文");
+        }
+      });
+    });
+  })();
+  
+  </script>
+</body>
+</html>
